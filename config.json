@@ -1,6 +1,6 @@
 {
   "formato": 1,
-  "aggiornato": "2026-11-26",
+  "aggiornato": "2026-12-01",
   "sale": "purastrumenti/v1/",
   "gruppi": [
     {
@@ -89,6 +89,18 @@
         "*"
       ],
       "sigla": "PG"
+    },
+    {
+      "id": "crm",
+      "nome": "CRM Purarchitettura",
+      "descrizione": "Contatti, richieste e preventivi, commesse e attività dello studio, con promemoria nel calendario Google. Funziona anche senza rete.",
+      "url": "https://purarchitettura.github.io/crm/",
+      "tipo": "app",
+      "sezione": "App dello studio",
+      "gruppi": [
+        "*"
+      ],
+      "sigla": "CR"
     }
   ]
 }
