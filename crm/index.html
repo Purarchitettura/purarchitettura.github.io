@@ -1048,7 +1048,7 @@ function vAltro(el) {
    ${riga('Modifiche da inviare', META.dirty ? 'sì' : 'no')}
    ${riga('Schede su questo dispositivo', `${n('contatto')} contatti · ${n('richiesta')} richieste · ${n('commessa')} commesse · ${n('attivita')} attività`)}</div>
    <div class="btns">${Auth.valid() ? '<button class="btn solid" data-act="sync">Sincronizza ora</button>' : '<button class="btn solid" data-act="accedi">Accedi con Google</button>'}${Auth.user ? '<button class="btn quiet" data-act="esci">Esci</button>' : ''}</div>`;
-  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pause, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
+  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pausa pranzo, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="timbraOggi"${lsGet('timbraOggi', true) ? ' checked' : ''}><span>Mostra la timbratura nella pagina Oggi</span></label>`;
   h += `<h2 class="sec">Calendario Google</h2><p class="hint">Le attività con «Metti nel calendario» diventano appuntamenti in questo calendario.</p>
    <div class="fld"><select id="calSel"><option value="${esc(Cal.id())}">${esc(lsGet('calNome', Cal.id() === 'primary' ? 'Calendario personale' : Cal.id()))}</option></select></div>
@@ -1434,7 +1434,7 @@ function calcPresenza(p) {
   const v = p.v, a = hm(v.ingresso), u = hm(v.uscita), pd = hm(v.pranzoDa), pa = hm(v.pranzoA);
   const pranzo = pd != null && pa != null && pa > pd ? pa - pd : 0;
   const lordo = a != null && u != null && u > a ? u - a - pranzo : null;
-  const netto = lordo == null ? null : lordo - n0(v.pause);
+  const netto = lordo; // ore lavorate = uscita − ingresso − pausa pranzo
   return { pranzo, presenza: lordo, netto, aperta: a != null && u == null };
 }
 
@@ -1458,7 +1458,6 @@ Object.assign(CAMPI, {
     { k: 'collaboratore', l: 'Collaboratore', type: 'text', list: 'collaboratori', def: () => mioNome(), req: true },
     { k: 'ingresso', l: 'Ora ingresso', type: 'time' }, { k: 'uscita', l: 'Ora uscita', type: 'time' },
     { k: 'pranzoDa', l: 'Inizio pausa pranzo', type: 'time' }, { k: 'pranzoA', l: 'Fine pausa pranzo', type: 'time' },
-    { k: 'pause', l: 'Altre pause (minuti)', type: 'number', def: '' },
     { k: 'trasferta', l: 'Uscita di servizio / trasferta', type: 'text', ph: 'es. Sopralluogo Playa' },
     { k: 'oreTrasferta', l: 'Ore di trasferta', type: 'number', def: '' },
     { k: 'causale', l: 'Causale / note', type: 'text', wide: true }],
@@ -1502,7 +1501,7 @@ LISTE.collaboratori = LISTE_DEF.collaboratori; // per i datalist (aggiornato in 
 /* ---------- viste ---------- */
 function cardStudio(r) {
   const v = r.v;
-  if (r.t === 'presenza') { const c = calcPresenza(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${dataBreve(v.data)} · ${esc(v.collaboratore || '')}</b><small>${[v.ingresso && v.ingresso + '–' + (v.uscita || '…'), c.pranzo ? 'pranzo ' + fmtHM(c.pranzo) : '', n0(v.pause) ? 'pause ' + n0(v.pause) + "'" : '', v.trasferta && v.trasferta !== 'No' ? esc(v.trasferta) + (n0(v.oreTrasferta) ? ' (' + fmtOre(n0(v.oreTrasferta)) + ')' : '') : '', esc(v.causale || '')].filter(Boolean).join(' · ')}</small></span><span class="c-side"><b class="num">${c.aperta ? 'in corso' : fmtHM(c.netto)}</b></span></a>`; }
+  if (r.t === 'presenza') { const c = calcPresenza(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${dataBreve(v.data)} · ${esc(v.collaboratore || '')}</b><small>${[v.ingresso && v.ingresso + '–' + (v.uscita || '…'), c.pranzo ? 'pranzo ' + fmtHM(c.pranzo) : '', v.trasferta && v.trasferta !== 'No' ? esc(v.trasferta) + (n0(v.oreTrasferta) ? ' (' + fmtOre(n0(v.oreTrasferta)) + ')' : '') : '', esc(v.causale || '')].filter(Boolean).join(' · ')}</small></span><span class="c-side"><b class="num">${c.aperta ? 'in corso' : fmtHM(c.netto)}</b></span></a>`; }
   if (r.t === 'pratica') { const c = calcPratica(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.tipologia || 'Pratica')}${v.ente ? ' · ' + esc(v.ente) : ''}</b><small>${[v.protocollo ? 'prot. ' + esc(v.protocollo) : '', v.statoIstr, c.scad && !c.chiusa ? `<span class="${c.allerta ? 'pos' : ''}">scade ${dataIt(c.scad)} (${c.gg >= 0 ? c.gg + ' gg' : 'scaduta'})</span>` : '', v.dataRilascio ? 'rilasciata ' + dataIt(v.dataRilascio) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.statoLegale || '—', c.allerta ? 'err' : c.chiusa ? 'ok' : 'gold')}</span></a>`; }
   return '';
 }
@@ -1515,11 +1514,11 @@ function vPresenze(el) {
   const tot = l.reduce((s, p) => { const c = calcPresenza(p); s.n += c.netto || 0; s.p += c.presenza || 0; s.t += n0(p.v.oreTrasferta); s.g++; return s; }, { n: 0, p: 0, t: 0, g: 0 });
   const oreComm = vivi('ore').filter(o => (o.v.data || '').startsWith(mese) && (!chi || o.v.operatore === chi)).reduce((s, o) => s + oreDi(o), 0);
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-  let h = head('Presenze', 'Registro ingressi, pause e uscite', 'Altro');
+  let h = head('Presenze', 'Registro ingressi, pausa pranzo e uscite', 'Altro');
   h += timbraHtml();
   h += `<div class="grid2" style="margin-top:14px"><div class="fld"><label class="f">Mese</label><select id="pMese">${mesi.map(m => `<option value="${m}"${m === mese ? ' selected' : ''}>${MESI[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select></div>
    <div class="fld"><label class="f">Collaboratore</label><select id="pChi"><option value="">Tutti</option>${persone.map(p => `<option${p === chi ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></div></div>`;
-  h += `<div class="kpi2"><div><small>Ore lavorate</small><b>${fmtHM(tot.n * 1)}</b><span>${tot.g} giorni</span></div><div><small>Ore di presenza</small><b>${fmtHM(tot.p)}</b><span>esclusa pausa pranzo</span></div><div><small>Ore su commesse</small><b>${fmtOre(oreComm)}</b><span>${tot.n ? Math.round(oreComm * 60 / tot.n * 100) + '% delle ore lavorate' : ''}</span></div><div><small>Trasferte</small><b>${fmtOre(tot.t)}</b><span>&nbsp;</span></div></div>`;
+  h += `<div class="kpi2"><div><small>Ore lavorate</small><b>${fmtHM(tot.n)}</b><span>${tot.g} giorni · esclusa pausa pranzo</span></div><div><small>Ore su commesse</small><b>${fmtOre(oreComm)}</b><span>${tot.n ? Math.round(oreComm * 60 / tot.n * 100) + '% delle ore lavorate' : ''}</span></div><div><small>Trasferte</small><b>${fmtOre(tot.t)}</b><span>&nbsp;</span></div></div>`;
   h += lista(l, 'Nessuna presenza in questo mese.');
   h += `<div class="btns"><button class="btn quiet small" data-nuovo="presenza">+ Giornata</button><button class="btn quiet small" data-csv="presenza">Esporta CSV</button></div>`;
   el.innerHTML = h + fab('presenza');
@@ -1602,7 +1601,7 @@ function vPannello(el) {
 }
 function vSchedaStudio(r) {
   const v = r.v;
-  if (r.t === 'presenza') { const c = calcPresenza(r); return `<div class="result" style="margin-top:12px"><small>${dataBreve(v.data)} · ${dataIt(v.data)} · ${esc(v.collaboratore || '')}</small><div class="big">${c.aperta ? 'in corso' : fmtHM(c.netto)}</div><small>ore lavorate · presenza ${fmtHM(c.presenza)}</small></div><div class="list">${riga('Ingresso', esc(v.ingresso))}${riga('Pausa pranzo', v.pranzoDa ? `${esc(v.pranzoDa)}–${esc(v.pranzoA || '…')} (${fmtHM(c.pranzo)})` : '')}${riga('Uscita', esc(v.uscita))}${riga('Altre pause', n0(v.pause) ? n0(v.pause) + ' minuti' : '')}${riga('Uscita di servizio / trasferta', esc(v.trasferta))}${riga('Ore di trasferta', n0(v.oreTrasferta) ? fmtOre(n0(v.oreTrasferta)) : '')}${riga('Causale', esc(v.causale))}</div>`; }
+  if (r.t === 'presenza') { const c = calcPresenza(r); return `<div class="result" style="margin-top:12px"><small>${dataBreve(v.data)} · ${dataIt(v.data)} · ${esc(v.collaboratore || '')}</small><div class="big">${c.aperta ? 'in corso' : fmtHM(c.netto)}</div><small>ore lavorate, esclusa la pausa pranzo</small></div><div class="list">${riga('Ingresso', esc(v.ingresso))}${riga('Pausa pranzo', v.pranzoDa ? `${esc(v.pranzoDa)}–${esc(v.pranzoA || '…')} (${fmtHM(c.pranzo)})` : '')}${riga('Uscita', esc(v.uscita))}${riga('Uscita di servizio / trasferta', esc(v.trasferta))}${riga('Ore di trasferta', n0(v.oreTrasferta) ? fmtOre(n0(v.oreTrasferta)) : '')}${riga('Causale', esc(v.causale))}</div>`; }
   if (r.t === 'pratica') { const c = calcPratica(r), comm = get(v.rif); return `${comm ? `<a class="li link" href="#/s/${comm.id}"><div class="li-l">Commessa ${esc(titoloScheda(comm))}</div><div class="li-r">›</div></a>` : ''}<div class="result" style="margin-top:12px"><small>${c.chiusa ? 'Pratica conclusa' : c.scad ? 'Scadenza calcolata' : 'Scadenza non calcolabile: servono data e termine'}</small><div class="big ${c.allerta ? 'pos' : ''}">${c.scad ? dataIt(c.scad) : '—'}</div><small>${c.gg != null && !c.chiusa ? (c.gg >= 0 ? `mancano ${c.gg} giorni` : `scaduta da ${-c.gg} giorni`) : ''}</small></div><div class="list">${riga('Tipologia', esc(v.tipologia))}${riga('Ente / Comune', esc(v.ente))}${riga('Data invio', dataIt(v.dataInvio))}${riga('Protocollo', esc(v.protocollo))}${riga('Data inizio', dataIt(v.dataInizio))}${riga('Termine', n0(v.termine) ? n0(v.termine) + ' giorni' : '')}${riga('Stato istruttoria', esc(v.statoIstr))}${riga('Stato legale', esc(v.statoLegale))}${riga('Data rilascio', dataIt(v.dataRilascio))}</div>${v.note ? `<div class="nota">${esc(v.note)}</div>` : ''}`; }
   return '';
 }
