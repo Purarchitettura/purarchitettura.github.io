@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Pura">
 <style>
+
 /* Stile purarchitettura.it: fondo bianco, Arial, titoli maiuscoli spaziati, accento oro, pulsanti a pillola */
 :root{--bg:#fff;--surface:#fff;--soft:#f6f4ef;--ink:#333;--muted:#7a7a7a;--faint:#a9a9a9;--line:#e4e1da;--gold:#84754e;--gold-ink:#fff;--gold-soft:#f1ede3;--danger:#a33a2c;--ok:#4d6b3c;--warn-bg:#f7f1e1;--warn-ink:#6b5a2e;--f:Arial,"Helvetica Neue",Helvetica,sans-serif;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161513;--surface:#1e1d1a;--soft:#24221e;--ink:#e8e5de;--muted:#a8a399;--faint:#7d786e;--line:#34312b;--gold:#b8a676;--gold-ink:#161513;--gold-soft:#2b2820;--danger:#e08a7d;--ok:#a6c48f;--warn-bg:#2b2820;--warn-ink:#e3d3a6;color-scheme:dark}}
@@ -246,6 +247,7 @@ dialog .list{margin:10px 0}
 .entry{padding:14px}
 .entry .acts .btn{min-height:38px}
 @media(max-width:420px){.phead h1{font-size:21px}.grid2{grid-template-columns:1fr}.word small{display:none}}
+
 /* --- CRM --- */
 .ph-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .iconbtn{background:none;border:1px solid var(--line);border-radius:999px;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none}
@@ -345,6 +347,12 @@ table.tsm td,table.tsm th{padding:7px 6px}
 .li-r.gold{color:var(--gold)}.li-r.pos{color:var(--danger)}
 .c-side.neg{color:var(--ok)}.c-side.pos{color:var(--danger)}
 b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabular-nums}
+/* 2.1 gestione studio */
+.timbra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);background:var(--soft)}
+.timbra small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.timbra b{font-weight:500}
+.timbra .btns{margin:0}
+
 </style>
 </head>
 <body>
@@ -370,7 +378,7 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
      ogni dispositivo scrive solo il proprio file (crm-<email>-<dispositivo>.json) e legge quelli degli altri,
      così due persone non si cancellano mai a vicenda le modifiche. Per ogni scheda vale la versione più recente.
    - Le eliminazioni sono "segnate" (non cancellate) e si propagano a tutti. */
-const APP_VERSION = '2.0 controllo economico · 01/12/2026';
+const APP_VERSION = '2.1 gestione studio · 02/12/2026';
 const CONFIG = {
   CLIENT_ID: '928829848704-58or7nc56lbmsmt2qhp8rblqfb302ihh.apps.googleusercontent.com',
   FOLDER_ID: '1om2EMMou_TlzvHtceYQoUyQWqKr0kskg', // cartella "CRM Purarchitettura - Dati" sul Drive dello studio
@@ -613,6 +621,8 @@ function titoloScheda(r) {
   if (r.t === 'fase') return r.v.nome || 'Fase';
   if (r.t === 'costo') return r.v.descrizione || 'Costo';
   if (r.t === 'fattura') return ['Fattura', r.v.numero].filter(Boolean).join(' ') + (r.v.descrizione ? ' · ' + r.v.descrizione : '');
+  if (r.t === 'presenza') return `Presenza ${r.v.collaboratore || ''} ${dataIt(r.v.data)}`.trim();
+  if (r.t === 'pratica') return [r.v.tipologia || 'Pratica', r.v.ente, r.v.protocollo && 'prot. ' + r.v.protocollo].filter(Boolean).join(' · ');
   if (r.t === 'movimento') return `${r.v.tipo || 'Movimento'} ${eur(r.v.importo)}`;
   return r.v.titolo || TIPI[r.t]?.nome || '';
 }
@@ -661,7 +671,7 @@ async function salvaImpost(v) {
 const n0 = x => (x === '' || x == null || isNaN(+x)) ? 0 : +x;
 const efficace = d => !!d && !d.del && d.t === 'decisione' && d.v.stato === 'Confermata' && !!d.v.dataConf && !!String(d.v.evidenza || '').trim();
 const oreDi = o => n0(o.v.minuti) / 60;
-const costoOreDi = o => oreDi(o) * n0(o.v.costoH);
+const costoOreDi = o => oreDi(o) * (o.v.costoH === '' || o.v.costoH == null ? n0(impost().std) : n0(o.v.costoH)); // costo vuoto (es. ore importate) = costo standard
 const fmtOre = h => fmt(h, Math.abs(h % 1) > 0.001 ? 2 : 0).replace(/,(\d)0$/, ',$1') + ' h';
 function movDi(docId, tipo, mov) { return (mov || vivi('movimento')).filter(m => m.v.doc === docId && m.v.tipo === tipo).reduce((s, m) => s + n0(m.v.importo), 0); }
 const residuoFattura = f => n0(f.v.totale) - movDi(f.id, 'Incasso');
@@ -692,7 +702,7 @@ function eco(c) {
   e.scadenza = c.v.fine ? addGiorni(c.v.fine, e.giorni) : '';
   // avvisi (come le colonne «Controllo» dell'Excel)
   e.extraNoConf = ore.filter(o => o.v.decisione && !efficace(get(o.v.decisione)));
-  e.proposte = dec.filter(d => d.v.stato === 'Proposta');
+  e.proposte = dec.filter(d => d.v.stato === 'Proposta' || d.v.stato === 'In revisione');
   e.confIncomplete = dec.filter(d => d.v.stato === 'Confermata' && !efficace(d));
   e.azioniScadute = dec.filter(d => d.v.esito === 'Aperta' && d.v.scadAzione && d.v.scadAzione < t);
   e.azioniVicine = dec.filter(d => d.v.esito === 'Aperta' && d.v.scadAzione && d.v.scadAzione >= t && d.v.scadAzione <= addGiorni(t, n0(S.preavviso)));
@@ -852,10 +862,10 @@ window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); }
 
 function render(soft) {
   const { v, id } = route();
-  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : v;
+  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', presenza: 'altro' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste'].includes(v) ? 'altro' : v;
   $('#bnav').innerHTML = NAV.map(([k, l]) => `<button type="button" data-go="${k}" class="${k === navOn ? 'on' : ''}"${k === navOn ? ' aria-current="page"' : ''}>${svg(k)}<span>${l}</span>${k === 'oggi' && nRitardo() ? `<i>${nRitardo()}</i>` : ''}</button>`).join('');
   const y = window.scrollY;
-  const views = { oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita };
+  const views = { oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita, presenze: vPresenze, task: vTask, pannello: vPannello, liste: vListe };
   (views[v] || vOggi)($('#app'), id);
   Ui.statoSync();
   if (soft) window.scrollTo(0, y);
@@ -870,11 +880,12 @@ const clsStato = s => ({ Nuova: 'gold', Sopralluogo: 'gold', 'Preventivo da fare
 function rigaAttivita(a) {
   const v = a.v, ctx = collegato(a), late = !v.fatto && v.data && v.data < oggi();
   return `<div class="arow${v.fatto ? ' done' : ''}"><button class="tick" data-fatto="${a.id}" aria-label="${v.fatto ? 'Segna da fare' : 'Segna fatta'}">${v.fatto ? '✓' : ''}</button>
-  <a class="abody" href="#/s/${a.id}"><b>${esc(v.titolo || 'Attività')}</b><small>${[v.tipo && v.tipo !== 'Da fare' ? esc(v.tipo) : '', v.data ? `<span class="${late ? 'pos' : ''}">${dataBreve(v.data)}${v.ora ? ' ' + esc(v.ora) : ''}</span>` : '', ctx ? esc(ctx) : '', v.resp && v.resp !== Auth.user?.email ? '→ ' + esc(breveEmail(v.resp)) : '', v.cal ? (v.calEv ? '📅' : '📅…') : ''].filter(Boolean).join(' · ')}</small></a></div>`;
+  <a class="abody" href="#/s/${a.id}"><b>${esc(v.titolo || 'Attività')}</b><small>${[v.tipo && v.tipo !== 'Da fare' ? esc(v.tipo) : '', v.data ? `<span class="${late ? 'pos' : ''}">${dataBreve(v.data)}${v.ora ? ' ' + esc(v.ora) : ''}</span>` : '', ctx ? esc(ctx) : '', v.resp && v.resp !== Auth.user?.email && v.resp !== mioNome() ? '→ ' + esc(breveEmail(v.resp)) : '', v.cal ? (v.calEv ? '📅' : '📅…') : '', !v.fatto && v.stato && !['Pianificato', 'Completato'].includes(v.stato) ? esc(v.stato) : '', v.priorita === 'Urgente' || v.priorita === 'Alta' ? `<span class="pos">${esc(v.priorita)}</span>` : ''].filter(Boolean).join(' · ')}</small></a></div>`;
 }
 const TIPI_ECO = ['decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento'];
 function card(r) {
   if (TIPI_ECO.includes(r.t)) return cardEco(r);
+  if (r.t === 'presenza' || r.t === 'pratica') return cardStudio(r);
   const v = r.v;
   if (r.t === 'contatto') return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(nomeContatto(r))}</b><small>${[v.tipo, v.ragione && (v.cognome || v.nome) ? v.ragione : '', v.comune].filter(Boolean).map(esc).join(' · ')}</small></span>${v.tel ? `<span class="c-side small">${esc(v.tel)}</span>` : ''}</a>`;
   if (r.t === 'richiesta') { const cl = get(v.cliente); const fu = v.followup && APERTE.includes(v.stato) ? `<span class="${v.followup <= oggi() ? 'pos' : ''}">richiamare ${dataBreve(v.followup)}</span>` : ''; return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', v.intervento ? esc(v.intervento) : '', fu].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, clsStato(v.stato))}${v.importo !== '' && v.importo != null ? `<small>${eur(v.importo)}</small>` : ''}</span></a>`; }
@@ -896,9 +907,11 @@ function vOggi(el) {
   const vuoto = !R.size;
   let h = head('Oggi', `${GG[new Date().getDay()]} ${dataIt(t)}${nome ? ' · ' + esc(nome) : ''}`);
   if (vuoto) h += `<div class="notice"><b>Benvenuto nel CRM dello studio</b><p>Inizia aggiungendo un contatto o una richiesta. I dati restano su questo dispositivo anche senza rete e, dopo l'accesso con Google, si condividono con lo studio.</p>${!Auth.valid() ? '<div class="btns"><button class="btn solid" data-act="accedi">Accedi con Google</button></div>' : ''}</div>`;
+  if (lsGet('timbraOggi', true)) h += timbraHtml();
   h += `<div class="quick q4"><button class="btn solid" data-nuovo="ore">+ Ore</button><button class="btn gold" data-nuovo="attivita">+ Attività</button><button class="btn gold" data-nuovo="contatto">+ Contatto</button><button class="btn gold" data-nuovo="richiesta">+ Richiesta</button></div>`;
   const avv = avvisiStudio();
   if (avv.length) h += `<h2 class="sec pos">Da controllare nelle commesse</h2><div class="cards">${avv.map(([c, l]) => `<a class="card" href="#/s/${c.id}"><span class="c-main"><b>${esc(titoloScheda(c))}</b><small>${l.map(a => `<span class="${a[0] === 'err' ? 'pos' : ''}">${esc(a[1])}</span>`).join(' · ')}</small></span><span class="c-side">›</span></a>`).join('')}</div>`;
+  const prat = avvisiPratiche(); if (prat.length) h += `<h2 class="sec pos">Pratiche in scadenza</h2>${lista(prat, '')}`;
   if (rit.length) h += `<h2 class="sec pos">In ritardo (${rit.length})</h2><div class="alist">${rit.map(rigaAttivita).join('')}</div>`;
   h += `<h2 class="sec">Oggi</h2>${og.length ? `<div class="alist">${og.map(rigaAttivita).join('')}</div>` : '<p class="empty">Niente in programma per oggi.</p>'}`;
   if (pross.length) h += `<h2 class="sec">Prossimi 7 giorni</h2><div class="alist">${pross.map(rigaAttivita).join('')}</div>`;
@@ -962,7 +975,7 @@ function vCommesse(el) {
 function vCerca(el) {
   const q = norm(F.cq).trim();
   const ris = q.length < 2 ? [] : [...R.values()].filter(r => !r.del && norm(Object.values(r.v).join(' ') + ' ' + titoloScheda(r)).includes(q)).slice(0, 60);
-  const gruppi = ['contatto', 'richiesta', 'commessa', 'attivita'].map(t => [t, ris.filter(r => r.t === t)]).filter(g => g[1].length);
+  const gruppi = ['contatto', 'richiesta', 'commessa', 'attivita', 'pratica', 'decisione'].map(t => [t, ris.filter(r => r.t === t)]).filter(g => g[1].length);
   el.innerHTML = head('Cerca', '', 'Indietro') + `<div class="searchbar"><input type="search" id="cq" placeholder="Nome, commessa, indirizzo, nota…" value="${esc(F.cq)}" autocomplete="off" autofocus></div>` +
     (q.length < 2 ? '<p class="empty">Scrivi almeno due lettere: cerca in contatti, richieste, commesse e attività.</p>' : gruppi.length ? gruppi.map(([t, l]) => `<h2 class="sec">${TIPI[t].plur}</h2>${t === 'attivita' ? `<div class="alist">${l.map(rigaAttivita).join('')}</div>` : lista(l, '')}`).join('') : '<p class="empty">Nessun risultato.</p>');
   liveSearch('cq', 'cq', vCerca, el); setTimeout(() => $('#cq')?.focus(), 50);
@@ -1001,6 +1014,7 @@ function vScheda(el, id) {
     if (alt !== null) { el.innerHTML = h + alt; return; }
     if (e.avvisi.length) h += avvisiHtml(e.avvisi.slice(0, 4));
     if (e.compenso || e.ore.length) h += `<div class="kpi2 k3"><div><small>Compenso approvato</small><b>${eur(e.compenso) || '€ 0'}</b></div><div><small>Margine a finire</small><b class="${e.margFinire < 0 ? 'pos' : ''}">${eur(e.margFinire) || '€ 0'}</b></div><div><small>Ore svolte</small><b>${fmtOre(e.oreEff)}</b><span>su ${fmtOre(e.budget)}</span></div></div>`;
+    { const pa = figli(id, 'pratica').filter(p => calcPratica(p).allerta); if (pa.length) h += `<h2 class="sec pos">Pratiche in scadenza</h2>${lista(pa, '')}`; }
     const cl = get(v.cliente), i = LISTE.faseCommessa.indexOf(v.fase);
     h += `<p class="sub-l">Fase</p><div class="steps">${LISTE.faseCommessa.map((f, k) => `<button class="step${k < i ? ' past' : ''}${k === i ? ' on' : ''}" data-fase="${esc(f)}"><i>${k + 1}</i><span>${esc(f)}</span></button>`).join('')}</div>`;
     const web = /^https?:\/\//.test(v.cartella || '');
@@ -1014,10 +1028,11 @@ function vScheda(el, id) {
   if (r.t === 'attivita') {
     const p = get(v.rif);
     h += `<div class="btns"><button class="btn ${v.fatto ? 'quiet' : 'solid'}" data-fatto="${id}">${v.fatto ? 'Segna da fare' : '✓ Segna come fatta'}</button><button class="btn quiet" data-act="rinvia">Sposta a domani</button></div>`;
-    h += `<div class="list">${riga('Tipo', esc(v.tipo))}${riga('Quando', v.data ? `${dataBreve(v.data)} · ${dataIt(v.data)}${v.ora ? ' ore ' + esc(v.ora) : ''}` : 'senza data')}${riga('Luogo', esc(v.luogo))}${riga('Collegata a', p ? `<a href="#/s/${p.id}">${esc(titoloScheda(p))}</a>` : '')}${riga('Assegnata a', esc(v.resp))}${riga('Calendario', v.cal ? (v.calEv ? (v.calLink ? `<a href="${esc(v.calLink)}" target="_blank" rel="noopener">Nel calendario</a>` : 'Nel calendario') : v.calErr ? `<span class="pos">${esc(v.calErr)}</span>` : 'in attesa di rete o accesso') : '')}</div>`;
+    h += `<div class="list">${riga('Tipo', esc(v.tipo))}${riga('Quando', v.data ? `${dataBreve(v.data)} · ${dataIt(v.data)}${v.ora ? ' ore ' + esc(v.ora) : ''}` : 'senza data')}${riga('Luogo', esc(v.luogo))}${riga('Collegata a', p ? `<a href="#/s/${p.id}">${esc(titoloScheda(p))}</a>` : '')}${riga('Assegnata a', esc(v.resp))}${righeTask(r)}${riga('Calendario', v.cal ? (v.calEv ? (v.calLink ? `<a href="${esc(v.calLink)}" target="_blank" rel="noopener">Nel calendario</a>` : 'Nel calendario') : v.calErr ? `<span class="pos">${esc(v.calErr)}</span>` : 'in attesa di rete o accesso') : '')}</div>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
   }
   if (TIPI_ECO.includes(r.t)) h += vSchedaEco(r);
+  if (r.t === 'presenza' || r.t === 'pratica') h += vSchedaStudio(r);
   h += `<div class="btns"><button class="btn gold" data-modifica="${id}">Modifica</button><button class="btn quiet" data-act="elimina">Elimina</button></div>`;
   h += `<p class="foot">Creata da ${esc(breveEmail(r.cby))} il ${new Date(r.c).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}${r.u !== r.c ? ` · modificata da ${esc(breveEmail(r.by))} il ${new Date(r.u).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</p>`;
   el.innerHTML = h;
@@ -1033,6 +1048,8 @@ function vAltro(el) {
    ${riga('Modifiche da inviare', META.dirty ? 'sì' : 'no')}
    ${riga('Schede su questo dispositivo', `${n('contatto')} contatti · ${n('richiesta')} richieste · ${n('commessa')} commesse · ${n('attivita')} attività`)}</div>
    <div class="btns">${Auth.valid() ? '<button class="btn solid" data-act="sync">Sincronizza ora</button>' : '<button class="btn solid" data-act="accedi">Accedi con Google</button>'}${Auth.user ? '<button class="btn quiet" data-act="esci">Esci</button>' : ''}</div>`;
+  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pausa pranzo, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
+   <label class="chk" style="margin-top:10px"><input type="checkbox" id="timbraOggi"${lsGet('timbraOggi', true) ? ' checked' : ''}><span>Mostra la timbratura nella pagina Oggi</span></label>`;
   h += `<h2 class="sec">Calendario Google</h2><p class="hint">Le attività con «Metti nel calendario» diventano appuntamenti in questo calendario.</p>
    <div class="fld"><select id="calSel"><option value="${esc(Cal.id())}">${esc(lsGet('calNome', Cal.id() === 'primary' ? 'Calendario personale' : Cal.id()))}</option></select></div>
    <div class="btns"><button class="btn quiet small" data-act="calendari">Scegli un altro calendario</button></div>`;
@@ -1044,12 +1061,13 @@ function vAltro(el) {
    <div class="btns"><button class="btn solid small" data-act="salvaImpost">Salva valori</button></div>
    <h2 class="sec">Esempio</h2><p class="hint">L'esempio DEMO dell'Excel (variante «spostamento cucina») con dati inventati, per vedere come funziona. Si rimuove con un tocco.</p>
    <div class="btns">${vivi('commessa').some(c => c.v.demo) ? '<button class="btn quiet small" data-act="vediDemo">Apri l\'esempio</button><button class="btn quiet small" data-act="rimuoviDemo">Rimuovi esempio DEMO</button>' : '<button class="btn quiet small" data-act="caricaDemo">Carica esempio DEMO</button>'}</div>`;
-  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento'].map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
+  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento', 'pratica', 'presenza'].map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
    <div class="btns"><button class="btn quiet small" data-act="backup">Scarica backup completo</button><button class="btn quiet small" data-act="ripristina">Carica backup</button></div>
-   <p class="hint">Il backup unisce: aggiunge le schede che mancano e aggiorna solo quelle più vecchie, senza cancellare nulla.</p>`;
+   <p class="hint">Il backup unisce: aggiunge le schede che mancano e aggiorna solo quelle più vecchie, senza cancellare nulla. Con «Carica backup» si carica anche il file di importazione preparato dall'Excel di gestione: le commesse con lo stesso nome vengono riconosciute e non duplicate.</p>`;
   h += `<h2 class="sec">Come funziona</h2><div class="nota small">Ogni modifica si salva subito su questo dispositivo, anche senza rete. Con la rete il CRM si allinea con l'archivio riservato dello studio su Google Drive: ogni dispositivo scrive solo il proprio file, quindi nessuno sovrascrive il lavoro degli altri. Se due persone cambiano la stessa scheda, resta la modifica più recente. Accede solo chi ha accesso alla cartella del CRM su Drive.</div>
    <p class="foot">CRM Purarchitettura · versione ${APP_VERSION} · dispositivo ${esc(DEV)}</p>`;
   el.innerHTML = h;
+  const tb = $('#timbraOggi'); if (tb) tb.onchange = () => lsSet('timbraOggi', tb.checked);
   const s = $('#calSel'); if (s) s.onchange = () => { lsSet('calId', s.value); lsSet('calNome', s.options[s.selectedIndex].text); toast('Calendario impostato'); };
 }
 
@@ -1058,7 +1076,7 @@ function valoreDefault(f) { return typeof f.def === 'function' ? f.def() : f.def
 function formScheda(t, id, preset = {}) {
   const r = id ? get(id) : null, v = r ? { ...r.v } : {};
   if (!r) for (const f of CAMPI[t]) v[f.k] = preset[f.k] ?? valoreDefault(f);
-  if (!r && TIPI_ECO.includes(t) && !v.rif && lsGet('ultimaComm', '') && get(lsGet('ultimaComm', ''))) v.rif = lsGet('ultimaComm', '');
+  if (!r && [...TIPI_ECO, 'pratica'].includes(t) && !v.rif && lsGet('ultimaComm', '') && get(lsGet('ultimaComm', ''))) v.rif = lsGet('ultimaComm', '');
   if (!r && TIPI_ECO.includes(t) && !v.rif) { const att = vivi('commessa').filter(c => c.v.stato === 'Attiva'); if (att.length === 1) v.rif = att[0].id; }
   if (r && preset._set) Object.assign(v, preset._set);
   const d = $('#dlg');
@@ -1072,7 +1090,7 @@ function formScheda(t, id, preset = {}) {
     else if (f.type === 'picker') { const sel = val && get(val); inp = `<div class="picker" data-k="${f.k}" data-tipi="${f.tipi.join(',')}"><input type="hidden" name="${f.k}" value="${esc(val)}"><div class="pk-sel"${sel ? '' : ' hidden'}><span>${sel ? esc(titoloScheda(sel)) + ' <small>' + TIPI[sel.t].nome + '</small>' : ''}</span><button type="button" class="pk-x" aria-label="Togli">×</button></div><input type="search" class="pk-q" placeholder="Cerca${f.tipi.length > 1 ? ' contatto, richiesta o commessa' : ' o scrivi un nome nuovo'}…" autocomplete="off"${sel ? ' hidden' : ''}><div class="pk-res"></div></div>`; }
     else if (f.type === 'dyn') inp = `<select id="f_${f.k}" name="${f.k}" data-dyn="${f.k}">${f.opts(v).map(([o, l]) => `<option${o === val ? ' selected' : ''} value="${esc(o)}">${esc(l)}</option>`).join('')}</select>`;
     else if (f.type === 'minuti') inp = `<input id="f_${f.k}" name="${f.k}" type="number" inputmode="numeric" min="1" value="${esc(val)}" placeholder="minuti"><div class="minbtns">${[15, 30, 60, 90, 120, 240, 480].map(m => `<button type="button" data-min="${m}">${m < 60 ? m + "'" : String(m / 60).replace('.', ',') + ' h'}</button>`).join('')}</div><small class="muted" data-oreprev></small>`;
-    else if (f.type === 'text' && f.list) inp = `<input id="f_${f.k}" name="${f.k}" type="text" list="dl_${f.list}" value="${esc(val)}"${f.req ? ' required' : ''} autocomplete="off"><datalist id="dl_${f.list}">${(LISTE[f.list] || []).map(o => `<option value="${esc(o)}">`).join('')}</datalist>`;
+    else if (f.type === 'text' && f.list) inp = `<input id="f_${f.k}" name="${f.k}" type="text" list="dl_${f.list}" value="${esc(val)}"${f.req ? ' required' : ''} autocomplete="off"><datalist id="dl_${f.list}">${((typeof liste === 'function' && liste()[f.list]) || LISTE[f.list] || []).map(o => `<option value="${esc(o)}">`).join('')}</datalist>`;
     else if (f.type === 'persona') inp = `<input id="f_${f.k}" name="${f.k}" type="text" list="dl_persone" value="${esc(val)}" autocomplete="off">`;
     else if (f.type === 'money') inp = `<input id="f_${f.k}" name="${f.k}" type="text" inputmode="decimal" value="${val === '' ? '' : esc(String(val).replace('.', ','))}" placeholder="0">`;
     else inp = `<input id="f_${f.k}" name="${f.k}" type="${f.type}" value="${esc(val)}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}${f.req ? ' required' : ''}${f.type === 'number' ? ' inputmode="numeric"' : ''}>`;
@@ -1099,7 +1117,8 @@ function formScheda(t, id, preset = {}) {
     if (mancano.length) { toast('Compila: ' + mancano.map(f => f.l).join(', ')); form.elements[mancano[0].k]?.focus(); return; }
     Object.assign(nv, preset._extra || {});
     if (!id && t === 'decisione') nv.num = prossimoNum(nv.rif, 'decisione', 'D');
-    if (TIPI_ECO.includes(t) && nv.rif) lsSet('ultimaComm', nv.rif);
+    if (t === 'attivita') { if (r && !!nv.fatto !== !!r.v.fatto) nv.stato = nv.fatto ? 'Completato' : (nv.stato === 'Completato' ? 'In Corso' : nv.stato); else if (nv.stato === 'Completato') nv.fatto = true; else if (nv.fatto) nv.stato = 'Completato'; if (nv.fatto && !nv.fattoIl) nv.fattoIl = r?.v.fattoIl || oggi(); if (nv.stato === 'Completato' && !nv.fine) nv.fine = oggi(); }
+    if ((TIPI_ECO.includes(t) || t === 'pratica') && nv.rif) lsSet('ultimaComm', nv.rif);
     const saved = await salvaScheda(t, id, nv);
     if (t === 'attivita' && (Cal.vuole(saved) || saved.v.calEv)) Cal.segna(saved.id);
     d.close(); toast('Salvato');
@@ -1125,13 +1144,14 @@ function initPicker(pk) {
 
 /* ---------- azioni ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-go],[data-nuovo],[data-modifica],[data-fatto],[data-f],[data-act],[data-stato],[data-fase],[data-csv],[data-copia],[data-back],[data-ctab]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-nuovo],[data-modifica],[data-fatto],[data-f],[data-act],[data-stato],[data-fase],[data-csv],[data-copia],[data-back],[data-ctab],[data-timbra]'); if (!t) return;
+  if (t.dataset.timbra) { await timbra(t.dataset.timbra); return; }
   if (t.dataset.ctab) { F.ctab = t.dataset.ctab; render(true); return; }
   if (t.dataset.back !== undefined) { history.length > 1 ? history.back() : vai('oggi'); return; }
   if (t.dataset.go) { vai(t.dataset.go); return; }
   if (t.dataset.nuovo) { const preset = {}; for (const k of ['rif', 'cliente', 'tipo', 'decisione', 'fase']) if (t.dataset[k]) preset[k] = t.dataset[k]; if (route().v === 's') preset._resta = true; formScheda(t.dataset.nuovo, null, preset); return; }
   if (t.dataset.modifica) { const r = get(t.dataset.modifica); formScheda(r.t, r.id); return; }
-  if (t.dataset.fatto) { e.preventDefault(); const r = get(t.dataset.fatto); const s = await salvaScheda('attivita', r.id, { fatto: !r.v.fatto, fattoIl: !r.v.fatto ? oggi() : '' }); if (s.v.calEv) Cal.segna(s.id); toast(s.v.fatto ? 'Fatta ✓' : 'Di nuovo da fare'); render(true); return; }
+  if (t.dataset.fatto) { e.preventDefault(); const r = get(t.dataset.fatto); const s = await salvaScheda('attivita', r.id, { fatto: !r.v.fatto, fattoIl: !r.v.fatto ? oggi() : '', ...(r.v.stato ? { stato: !r.v.fatto ? 'Completato' : 'In Corso' } : {}), ...(!r.v.fatto && r.v.stato && !r.v.fine ? { fine: oggi() } : {}) }); if (s.v.calEv) Cal.segna(s.id); toast(s.v.fatto ? 'Fatta ✓' : 'Di nuovo da fare'); render(true); return; }
   if (t.dataset.f) { F[t.dataset.f] = t.dataset.f === 'mostraFatte' ? !!t.dataset.val : t.dataset.val; render(true); return; }
   if (t.dataset.csv) { esportaCsv(t.dataset.csv); return; }
   if (t.dataset.copia) { try { await navigator.clipboard.writeText(t.dataset.copia); toast('Percorso copiato'); } catch { prompt('Copia il percorso:', t.dataset.copia); } return; }
@@ -1155,6 +1175,8 @@ document.addEventListener('click', async e => {
     case 'salvaImpost': { const v = { std: toNum($('#s_std').value), obiettivo: toNum($('#s_obiettivo').value), preavviso: toNum($('#s_preavviso').value) }; if ([v.std, v.obiettivo, v.preavviso].some(x => x === '')) { toast('Inserisci tutti e tre i valori'); break; } await salvaImpost(v); toast('Valori salvati per tutto lo studio'); render(true); } break;
     case 'caricaDemo': { const c = await caricaDemo(); if (c) { F.ctab = 'eco'; toast('Esempio DEMO caricato'); vai('s/' + c.id); } } break;
     case 'vediDemo': { const c = vivi('commessa').find(c => c.v.demo); if (c) { F.ctab = 'eco'; vai('s/' + c.id); } } break;
+    case 'salvaMio': { const n = $('#lMio').value.trim(); lsSet('mioNome', n); toast(n ? 'Ora sei «' + n + '» su questo dispositivo' : 'Nome tolto'); render(true); } break;
+    case 'salvaListe': { const L = {}; for (const k in NOMI_LISTE) { const x = [...new Set($('#l_' + k).value.split('\n').map(s => s.trim()).filter(Boolean))]; if (!x.length) { toast('La lista «' + NOMI_LISTE[k] + '» non può essere vuota'); return; } L[k] = x; } await salvaImpost({ liste: L }); toast('Liste salvate per tutto lo studio'); render(true); } break;
     case 'rimuoviDemo': if (confirm('Rimuovere tutte le schede DEMO (commessa, cliente, varianti, ore, costi, fatture, movimenti)?')) { const n = await rimuoviDemo(); toast(`Rimosse ${n} schede DEMO`); render(); } break;
   }
 });
@@ -1162,9 +1184,10 @@ $('#fileJson').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const j = JSON.parse(await f.text()); if (j.app !== 'crm-purarchitettura') throw new Error('Il file non è un backup del CRM');
-    const nuove = []; for (const r of j.rec || []) { const l = R.get(r.id); if (!l || r.u > l.u) { const n = { ...r, dev: DEV }; R.set(r.id, n); nuove.push(n); } }
+    let rec = j.rec || [], unite = 0; if (j.importazione) ({ rec, unite } = rimappaImport(j));
+    const nuove = []; for (const r of rec) { const l = R.get(r.id); if (!l || r.u > l.u) { const n = { ...r, dev: DEV }; R.set(r.id, n); nuove.push(n); } }
     await DB.putMany(nuove); if (nuove.length) { META.dirty = true; salvaMeta(); Sync.presto(); }
-    toast(`Backup caricato: ${nuove.length} schede aggiunte o aggiornate`); render();
+    toast(j.importazione ? `Importazione: ${nuove.length} schede aggiunte${unite ? `, ${unite} commesse unite a quelle già presenti` : ''}` : `Backup caricato: ${nuove.length} schede aggiunte o aggiornate`, 5000); render();
   } catch (er) { toast(er.message); }
 };
 function esportaCsv(t) {
@@ -1307,11 +1330,12 @@ function righeEco(e) {
 function tabsCommessa(r, e) {
   const tab = F.ctab || 'info';
   const n = (l) => l.length ? ` <i>${l.length}</i>` : '';
-  const tabs = [['info', 'Scheda'], ['eco', 'Economia'], ['varianti', 'Varianti' + n(e.proposte)], ['ore', 'Ore e fasi'], ['doc', 'Fatture e costi']];
+  const tabs = [['info', 'Scheda'], ['eco', 'Economia'], ['varianti', 'Varianti' + n(e.proposte)], ['ore', 'Ore e fasi'], ['doc', 'Fatture e costi'], ['pratiche', 'Pratiche' + n(figli(r.id, 'pratica').filter(p => !calcPratica(p).chiusa))]];
   return `<div class="ctabs">${tabs.map(([k, l]) => `<button class="ctab${tab === k ? ' on' : ''}" data-ctab="${k}">${l}</button>`).join('')}</div>`;
 }
 function vCommessaEco(r, e) {
   const id = r.id, tab = F.ctab || 'info';
+  if (tab === 'pratiche') return vCommessaPratiche(r);
   if (tab === 'eco') return avvisiHtml(e.avvisi) + righeEco(e) + `<div class="btns"><button class="btn quiet small" data-modifica="${id}">Compenso, maturato e costi previsti</button></div>`;
   if (tab === 'varianti') {
     const l = e.dec.sort((a, b) => String(b.v.num).localeCompare(String(a.v.num)));
@@ -1343,9 +1367,9 @@ function vSchedaEco(r) {
   if (r.t === 'decisione') {
     const ef = efficace(r), ore = e ? e.ore.filter(o => o.v.decisione === r.id) : [], costi = e ? e.costi.filter(x => x.v.decisione === r.id) : [];
     const oreReg = ore.reduce((s, o) => s + oreDi(o), 0), costoReg = ore.reduce((s, o) => s + costoOreDi(o), 0);
-    h += `<div class="result" style="margin-top:12px"><small>${ef ? 'Confermata: è nel compenso e nel budget' : r.v.stato === 'Confermata' ? 'Conferma incompleta: mancano data o evidenza' : r.v.stato === 'Proposta' ? 'Proposta: non è ancora nel compenso' : esc(r.v.stato)}</small><div class="big">${n0(v.extra) ? '+' + eur(v.extra) : '€ 0'}</div><small>${fmtOre(n0(v.ore))} stimate · ${n0(v.giorni)} giorni · costi ${eur(n0(v.costi)) || '€ 0'}</small></div>`;
+    h += `<div class="result" style="margin-top:12px"><small>${ef ? 'Confermata: è nel compenso e nel budget' : r.v.stato === 'Confermata' ? 'Conferma incompleta: mancano data o evidenza' : r.v.stato === 'Proposta' ? 'Proposta: non è ancora nel compenso' : r.v.stato === 'In revisione' ? 'In revisione: non è ancora nel compenso' : esc(r.v.stato)}</small><div class="big">${n0(v.extra) ? '+' + eur(v.extra) : '€ 0'}</div><small>${fmtOre(n0(v.ore))} stimate · ${n0(v.giorni)} giorni · costi ${eur(n0(v.costi)) || '€ 0'}</small></div>`;
     if (!ef) h += `<div class="btns"><button class="btn solid" data-act="conferma">Registra la conferma del cliente</button></div>`;
-    h += `<div class="list">${R_('Data richiesta', dataIt(v.data))}${R_('Fonte', esc(v.fonte))}${R_('Soggetti', esc(v.soggetti))}${R_('Fase', esc(v.fase))}${R_('Data conferma', dataIt(v.dataConf))}${R_('Evidenza', esc(v.evidenza))}${R_('Chi deve agire', esc(v.resp))}${R_('Entro', v.scadAzione ? `<span class="${v.esito === 'Aperta' && v.scadAzione < oggi() ? 'pos' : ''}">${dataIt(v.scadAzione)}</span>` : '')}${R_('Esito', esc(v.esito))}${R_('Sostituisce', v.precedente && get(v.precedente) ? `<a href="#/s/${v.precedente}">${esc(titoloScheda(get(v.precedente)))}</a>` : '')}</div>`;
+    h += `<div class="list">${R_('Data richiesta', dataIt(v.data))}${R_('Fonte', esc(v.fonte))}${R_('Soggetti', esc(v.soggetti))}${R_('Fase', esc(v.fase))}${R_('Oggetto', esc(v.categoria))}${R_('Impatto', esc(v.impatto))}${R_('Autore', esc(v.autore))}${R_('Note cliente / DL', esc(v.noteDL))}${R_('Data conferma', dataIt(v.dataConf))}${R_('Evidenza', esc(v.evidenza))}${R_('Chi deve agire', esc(v.resp))}${R_('Entro', v.scadAzione ? `<span class="${v.esito === 'Aperta' && v.scadAzione < oggi() ? 'pos' : ''}">${dataIt(v.scadAzione)}</span>` : '')}${R_('Esito', esc(v.esito))}${R_('Sostituisce', v.precedente && get(v.precedente) ? `<a href="#/s/${v.precedente}">${esc(titoloScheda(get(v.precedente)))}</a>` : '')}</div>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
     h += `<h2 class="sec">Lavoro generato</h2><div class="list">${riga('Attività registrate', String(ore.length))}${riga('Ore registrate', fmtOre(oreReg) + (n0(v.ore) ? ` <small class="muted">su ${fmtOre(n0(v.ore))} stimate</small>` : ''))}${riga('Costo del lavoro', eur(costoReg) || '€ 0')}${riga('Costi esterni collegati', eur(costi.reduce((s, x) => s + n0(x.v.netto), 0)) || '€ 0')}</div>`;
     h += `<div class="btns"><button class="btn quiet small" data-nuovo="ore" data-rif="${v.rif}" data-decisione="${r.id}" data-fase="${esc(v.fase || '')}">+ Ore su questa variante</button></div>`;
@@ -1379,6 +1403,245 @@ function avvisiStudio() {
   for (const c of vivi('commessa').filter(c => c.v.stato !== 'Chiusa')) { const e = eco(c); const imp = e.avvisi.filter(a => a[0] === 'err' || /da confermare|in scadenza|residue/.test(a[1])); if (imp.length) out.push([c, imp]); }
   return out;
 }
+
+/* ---------- gestione studio (ex «Gestione_Studio_Architettura_Master_2026_Operativo_V4.xlsx») ----------
+   presenze, task (attività estese), pratiche edilizie con scadenze, note tecniche e varianti, macro-fasi, pannello */
+Object.assign(TIPI, { presenza: { nome: 'Presenza', plur: 'Presenze' }, pratica: { nome: 'Pratica', plur: 'Pratiche' } });
+const LISTE_DEF = {
+  collaboratori: ['Ilario', 'Pietro', 'Leonardo', 'Nicola B.', 'Nicola G.', 'Fabio', 'Carlo', 'Esterno / Consulente'],
+  macroFasi: ['Progettazione Pres. Comune', 'Catasto', 'Cementi Armati', 'Visual 3D', 'Esecutivi Architettonici', 'Sicurezza', 'Rilievo-Foto SDF', 'Energetica', 'Parte Amministrativa', 'Direzione Lavori / Cantiere', 'Computi/Preventivi'],
+  tipiPratica: ['CILA', 'SCIA', 'SCIA alternativa al PdC', 'Permesso di Costruire', 'Parere tecnico fognatura', 'Fine lavori fognatura', 'Autorizzazione allo scarico', 'Autorizzazione Paesaggistica', 'AIA / SUAP', 'Variazione Catastale', 'Fine lavori', 'Agibilità / SCA'],
+  categorieNote: ['Strutture / Fondazioni', 'Armature', 'Serramenti', 'Impianti', 'Finiture', 'Distribuzione interna', 'Prospetti', 'Sistemazioni esterne', 'Altro']
+};
+const NOMI_LISTE = { collaboratori: 'Collaboratori', macroFasi: 'Macro-fasi attività', tipiPratica: 'Tipologie di pratica', categorieNote: 'Categorie note tecniche' };
+Object.assign(LISTE, {
+  statoTask: ['Pianificato', 'In Attesa', 'In Corso', 'Completato', 'Sospeso'],
+  priorita: ['Urgente', 'Alta', 'Media', 'Bassa'],
+  statoIstruttoria: ['In Predisposizione', 'Presentata / In Istruttoria', 'In Attesa Integrazioni', 'Rilasciata / Approvata', 'Rigettata'],
+  statoLegale: ['In Corso', 'In Regola', 'In Scadenza', 'Scaduto', 'Archiviato'],
+  impattoNota: ['Nessun Impatto', 'Variante Minore', 'Aumento Tempi', 'Aumento Costi', 'Aumento Tempi e Costi', 'Riduzione Costi']
+});
+LISTE.statoDecisione = ['Proposta', 'In revisione', 'Confermata', 'Respinta', 'Superata'];
+function liste() { const s = impost().liste || {}; const o = {}; for (const k in LISTE_DEF) o[k] = Array.isArray(s[k]) && s[k].length ? s[k] : LISTE_DEF[k]; return o; }
+const mioNome = () => lsGet('mioNome', '') || Auth.user?.nome?.split(' ')[0] || Auth.user?.email || '';
+const optsLista = (k, extra = []) => v => { const l = [...new Set([...extra, ...liste()[k]])]; return [['', '—'], ...l.map(x => [x, x])]; };
+
+/* tempi */
+const hm = s => { const m = /^(\d{1,2})[:.](\d{2})/.exec(String(s || '')); return m ? +m[1] * 60 + +m[2] : null; };
+const fmtHM = min => { if (min == null || isNaN(min)) return '—'; const neg = min < 0; min = Math.abs(Math.round(min)); return (neg ? '−' : '') + Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0'); };
+const oraAdesso = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+function calcPresenza(p) {
+  const v = p.v, a = hm(v.ingresso), u = hm(v.uscita), pd = hm(v.pranzoDa), pa = hm(v.pranzoA);
+  const pranzo = pd != null && pa != null && pa > pd ? pa - pd : 0;
+  const lordo = a != null && u != null && u > a ? u - a - pranzo : null;
+  const netto = lordo; // ore lavorate = uscita − ingresso − pausa pranzo
+  return { pranzo, presenza: lordo, netto, aperta: a != null && u == null };
+}
+
+/* pratiche edilizie */
+function calcPratica(p) {
+  const v = p.v, base = v.dataInvio || v.dataInizio;
+  const scad = base && n0(v.termine) ? addGiorni(base, n0(v.termine)) : '';
+  const chiusa = !!v.dataRilascio || ['Rilasciata / Approvata', 'Rigettata'].includes(v.statoIstr) || v.statoLegale === 'Archiviato';
+  const gg = scad ? Math.round((new Date(scad + 'T12:00:00') - new Date(oggi() + 'T12:00:00')) / 864e5) : null;
+  return { scad, gg, chiusa, allerta: !chiusa && gg != null && gg <= 30 };
+}
+
+/* task (attività con campi di gestione) */
+const statoTask = a => a.v.stato || (a.v.fatto ? 'Completato' : 'Pianificato');
+const oreTask = a => n0(a.v.oreCons) + vivi('ore').filter(o => o.v.task === a.id).reduce((s, o) => s + oreDi(o), 0);
+
+/* ---------- campi ---------- */
+Object.assign(CAMPI, {
+  presenza: [
+    { k: 'data', l: 'Data', type: 'date', def: () => oggi(), req: true },
+    { k: 'collaboratore', l: 'Collaboratore', type: 'text', list: 'collaboratori', def: () => mioNome(), req: true },
+    { k: 'ingresso', l: 'Ora ingresso', type: 'time' }, { k: 'uscita', l: 'Ora uscita', type: 'time' },
+    { k: 'pranzoDa', l: 'Inizio pausa pranzo', type: 'time' }, { k: 'pranzoA', l: 'Fine pausa pranzo', type: 'time' },
+    { k: 'trasferta', l: 'Uscita di servizio / trasferta', type: 'text', ph: 'es. Sopralluogo Playa' },
+    { k: 'oreTrasferta', l: 'Ore di trasferta', type: 'number', def: '' },
+    { k: 'causale', l: 'Causale / note', type: 'text', wide: true }],
+  pratica: [RIF_COMM,
+    { k: 'tipologia', l: 'Tipologia', type: 'dyn', opts: v => optsLista('tipiPratica', v.tipologia ? [v.tipologia] : [])(v), req: true },
+    { k: 'ente', l: 'Ente / Comune', type: 'text' },
+    { k: 'dataInvio', l: 'Data invio', type: 'date' }, { k: 'protocollo', l: 'N° protocollo', type: 'text' },
+    { k: 'dataInizio', l: 'Data inizio', type: 'date' },
+    { k: 'termine', l: 'Termine (giorni)', type: 'number', hint: 'la scadenza si calcola dalla data di invio (o di inizio)' },
+    { k: 'statoIstr', l: 'Stato istruttoria', type: 'select', opts: ['', ...LISTE.statoIstruttoria], def: 'In Predisposizione' },
+    { k: 'statoLegale', l: 'Stato legale', type: 'select', opts: ['', ...LISTE.statoLegale], def: 'In Corso' },
+    { k: 'dataRilascio', l: 'Data rilascio', type: 'date' },
+    { k: 'note', l: 'Agibilità / note', type: 'textarea', wide: true }]
+});
+// attività = task dello studio
+CAMPI.attivita.splice(CAMPI.attivita.findIndex(f => f.k === 'resp') + 1, 0,
+  { k: 'stato', l: 'Stato', type: 'select', opts: LISTE.statoTask, def: 'Pianificato' },
+  { k: 'priorita', l: 'Priorità', type: 'select', opts: ['', ...LISTE.priorita], def: '' },
+  { k: 'fase', l: 'Macro-fase', type: 'dyn', opts: v => optsLista('macroFasi', v.fase ? [v.fase] : [])(v) },
+  { k: 'assegnatoDa', l: 'Assegnata da', type: 'text', list: 'collaboratori', def: () => mioNome() },
+  { k: 'orePreviste', l: 'Ore previste', type: 'number', def: '' },
+  { k: 'inizio', l: 'Data inizio', type: 'date' }, { k: 'fine', l: 'Data fine', type: 'date' },
+  { k: 'oreCons', l: 'Ore consuntivate (oltre a quelle registrate)', type: 'number', def: '', hint: 'le ore registrate su questo task si sommano da sole' });
+{ const f = CAMPI.attivita.find(f => f.k === 'resp'); f.l = 'Assegnata a'; f.type = 'text'; f.list = 'collaboratori'; f.def = () => mioNome(); }
+{ const i = CAMPI.attivita.findIndex(f => f.k === 'data'); CAMPI.attivita[i].l = 'Scadenza / data'; }
+// ore: macro-fase dalle liste dello studio, collaboratore, task
+{ const f = CAMPI.ore.find(f => f.k === 'attivita'); f.l = 'Macro-fase attività'; f.type = 'dyn'; f.opts = v => optsLista('macroFasi', v.attivita ? [v.attivita] : [])(v); f.def = ''; }
+{ const f = CAMPI.ore.find(f => f.k === 'operatore'); f.l = 'Collaboratore'; f.type = 'text'; f.list = 'collaboratori'; f.def = () => mioNome(); }
+CAMPI.ore.splice(CAMPI.ore.findIndex(f => f.k === 'decisione') + 1, 0, { k: 'task', l: 'Task', type: 'dyn', wide: true, opts: v => { const c = v.rif && get(v.rif); const l = c ? figli(c.id, 'attivita').filter(a => statoTask(a) !== 'Completato' || a.id === v.task) : []; return [['', '—'], ...l.map(a => [a.id, a.v.titolo])]; } });
+{ const f = CAMPI.ore.find(f => f.k === 'costoH'); f.hint = 'salvato come valore; se vuoto si usa il costo standard'; }
+// varianti e note tecniche
+CAMPI.decisione.splice(CAMPI.decisione.findIndex(f => f.k === 'fase') + 1, 0,
+  { k: 'categoria', l: 'Oggetto / categoria', type: 'dyn', opts: v => optsLista('categorieNote', v.categoria ? [v.categoria] : [])(v) },
+  { k: 'impatto', l: 'Impatto tempi / costi', type: 'select', opts: ['', ...LISTE.impattoNota] },
+  { k: 'autore', l: 'Autore / tecnico', type: 'text', list: 'collaboratori', def: () => mioNome() });
+CAMPI.decisione.find(f => f.k === 'stato').opts = LISTE.statoDecisione;
+CAMPI.decisione.splice(CAMPI.decisione.findIndex(f => f.k === 'note'), 0, { k: 'noteDL', l: 'Note cliente / direzione lavori', type: 'text', wide: true });
+CAMPI.decisione.find(f => f.k === 'titolo').l = 'Nota, modifica o variante';
+LISTE.collaboratori = LISTE_DEF.collaboratori; // per i datalist (aggiornato in base alle impostazioni)
+
+/* ---------- viste ---------- */
+function cardStudio(r) {
+  const v = r.v;
+  if (r.t === 'presenza') { const c = calcPresenza(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${dataBreve(v.data)} · ${esc(v.collaboratore || '')}</b><small>${[v.ingresso && v.ingresso + '–' + (v.uscita || '…'), c.pranzo ? 'pranzo ' + fmtHM(c.pranzo) : '', v.trasferta && v.trasferta !== 'No' ? esc(v.trasferta) + (n0(v.oreTrasferta) ? ' (' + fmtOre(n0(v.oreTrasferta)) + ')' : '') : '', esc(v.causale || '')].filter(Boolean).join(' · ')}</small></span><span class="c-side"><b class="num">${c.aperta ? 'in corso' : fmtHM(c.netto)}</b></span></a>`; }
+  if (r.t === 'pratica') { const c = calcPratica(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.tipologia || 'Pratica')}${v.ente ? ' · ' + esc(v.ente) : ''}</b><small>${[v.protocollo ? 'prot. ' + esc(v.protocollo) : '', v.statoIstr, c.scad && !c.chiusa ? `<span class="${c.allerta ? 'pos' : ''}">scade ${dataIt(c.scad)} (${c.gg >= 0 ? c.gg + ' gg' : 'scaduta'})</span>` : '', v.dataRilascio ? 'rilasciata ' + dataIt(v.dataRilascio) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.statoLegale || '—', c.allerta ? 'err' : c.chiusa ? 'ok' : 'gold')}</span></a>`; }
+  return '';
+}
+function vPresenze(el) {
+  const mese = F.mesePres || oggi().slice(0, 7), chi = F.chiPres || '';
+  const tutte = vivi('presenza');
+  const l = tutte.filter(p => (p.v.data || '').startsWith(mese) && (!chi || p.v.collaboratore === chi)).sort((a, b) => (b.v.data || '').localeCompare(a.v.data || ''));
+  const persone = [...new Set(tutte.map(p => p.v.collaboratore).filter(Boolean))];
+  const mesi = [...new Set([oggi().slice(0, 7), ...tutte.map(p => (p.v.data || '').slice(0, 7)).filter(Boolean)])].sort().reverse();
+  const tot = l.reduce((s, p) => { const c = calcPresenza(p); s.n += c.netto || 0; s.p += c.presenza || 0; s.t += n0(p.v.oreTrasferta); s.g++; return s; }, { n: 0, p: 0, t: 0, g: 0 });
+  const oreComm = vivi('ore').filter(o => (o.v.data || '').startsWith(mese) && (!chi || o.v.operatore === chi)).reduce((s, o) => s + oreDi(o), 0);
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  let h = head('Presenze', 'Registro ingressi, pausa pranzo e uscite', 'Altro');
+  h += timbraHtml();
+  h += `<div class="grid2" style="margin-top:14px"><div class="fld"><label class="f">Mese</label><select id="pMese">${mesi.map(m => `<option value="${m}"${m === mese ? ' selected' : ''}>${MESI[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select></div>
+   <div class="fld"><label class="f">Collaboratore</label><select id="pChi"><option value="">Tutti</option>${persone.map(p => `<option${p === chi ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></div></div>`;
+  h += `<div class="kpi2"><div><small>Ore lavorate</small><b>${fmtHM(tot.n)}</b><span>${tot.g} giorni · esclusa pausa pranzo</span></div><div><small>Ore su commesse</small><b>${fmtOre(oreComm)}</b><span>${tot.n ? Math.round(oreComm * 60 / tot.n * 100) + '% delle ore lavorate' : ''}</span></div><div><small>Trasferte</small><b>${fmtOre(tot.t)}</b><span>&nbsp;</span></div></div>`;
+  h += lista(l, 'Nessuna presenza in questo mese.');
+  h += `<div class="btns"><button class="btn quiet small" data-nuovo="presenza">+ Giornata</button><button class="btn quiet small" data-csv="presenza">Esporta CSV</button></div>`;
+  el.innerHTML = h + fab('presenza');
+  $('#pMese').onchange = e => { F.mesePres = e.target.value; render(true); };
+  $('#pChi').onchange = e => { F.chiPres = e.target.value; render(true); };
+}
+function presenzaOggi() { const me = mioNome(); return vivi('presenza').find(p => p.v.data === oggi() && p.v.collaboratore === me); }
+function timbraHtml() {
+  const p = presenzaOggi(), v = p?.v || {};
+  let azioni;
+  if (!p || !v.ingresso) azioni = `<button class="btn solid" data-timbra="ingresso">Entrata ${oraAdesso()}</button>`;
+  else if (!v.uscita) azioni = [!v.pranzoDa ? `<button class="btn gold" data-timbra="pranzoDa">Inizio pranzo</button>` : !v.pranzoA ? `<button class="btn gold" data-timbra="pranzoA">Fine pranzo</button>` : '', `<button class="btn solid" data-timbra="uscita">Uscita ${oraAdesso()}</button>`].join('');
+  else azioni = `<a class="btn quiet" href="#/s/${p.id}">Giornata chiusa · ${fmtHM(calcPresenza(p).netto)}</a>`;
+  return `<div class="timbra"><div><small>Oggi · ${esc(mioNome() || 'imposta il tuo nome in Altro')}</small><b>${v.ingresso ? `entrata ${esc(v.ingresso)}${v.pranzoDa ? ' · pranzo ' + esc(v.pranzoDa) + (v.pranzoA ? '–' + esc(v.pranzoA) : '…') : ''}${v.uscita ? ' · uscita ' + esc(v.uscita) : ''}` : 'non hai ancora timbrato'}</b></div><div class="btns">${azioni}</div></div>`;
+}
+async function timbra(campo) {
+  if (!mioNome()) { toast('Prima imposta il tuo nome in Altro → Il mio nome'); vai('altro'); return; }
+  const p = presenzaOggi(), ora = oraAdesso();
+  if (p) await salvaScheda('presenza', p.id, { [campo]: ora });
+  else await salvaScheda('presenza', null, { data: oggi(), collaboratore: mioNome(), [campo]: ora });
+  toast({ ingresso: 'Entrata', pranzoDa: 'Inizio pranzo', pranzoA: 'Fine pranzo', uscita: 'Uscita' }[campo] + ' alle ' + ora); render(true);
+}
+function vTask(el) {
+  const st = F.statoT || 'aperti', chi = F.chiT || '';
+  const all = vivi('attivita').filter(a => a.v.stato || a.v.orePreviste !== undefined || a.v.fase || a.v.priorita || true);
+  const l = all.filter(a => (st === 'tutti' || (st === 'aperti' ? statoTask(a) !== 'Completato' : statoTask(a) === st)) && (!chi || a.v.resp === chi))
+    .sort((a, b) => (['Urgente', 'Alta', 'Media', 'Bassa', ''].indexOf(a.v.priorita || '') - ['Urgente', 'Alta', 'Media', 'Bassa', ''].indexOf(b.v.priorita || '')) || (a.v.data || '9').localeCompare(b.v.data || '9'));
+  const persone = [...new Set(all.map(a => a.v.resp).filter(Boolean))];
+  let h = head('Task', 'Pianificazione e assegnazione del lavoro', 'Altro');
+  h += `<div class="chips">${[['aperti', 'Da fare'], ['In Corso', 'In corso'], ['In Attesa', 'In attesa'], ['Sospeso', 'Sospesi'], ['Completato', 'Completati'], ['tutti', 'Tutti']].map(([k, x]) => `<button class="chip${st === k ? ' on' : ''}" data-f="statoT" data-val="${k}">${x}</button>`).join('')}</div>`;
+  if (persone.length > 1) h += `<div class="chips"><button class="chip${!chi ? ' on' : ''}" data-f="chiT" data-val="">Tutti</button>${persone.map(p => `<button class="chip${chi === p ? ' on' : ''}" data-f="chiT" data-val="${esc(p)}">${esc(breveEmail(p))}</button>`).join('')}</div>`;
+  h += l.length ? `<div class="cards">${l.map(cardTask).join('')}</div>` : '<p class="empty">Nessun task in questo elenco.</p>';
+  el.innerHTML = h + fab('attivita');
+}
+function cardTask(a) {
+  const v = a.v, s = statoTask(a), oc = oreTask(a), late = s !== 'Completato' && v.data && v.data < oggi(), ctx = collegato(a);
+  return `<a class="card" href="#/s/${a.id}"><span class="c-main"><b>${esc(v.titolo)}</b><small>${[ctx ? esc(ctx) : '', v.fase ? esc(v.fase) : '', v.resp ? '→ ' + esc(breveEmail(v.resp)) : '', v.data ? `<span class="${late ? 'pos' : ''}">entro ${dataBreve(v.data)}</span>` : '', n0(v.orePreviste) ? `${fmtOre(oc)} su ${fmtOre(n0(v.orePreviste))}` : oc ? fmtOre(oc) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(s, s === 'Completato' ? 'ok' : s === 'In Corso' ? 'gold' : s === 'Sospeso' || s === 'In Attesa' ? 'muted' : '')}${v.priorita ? `<small class="${v.priorita === 'Urgente' ? 'pos' : ''}">${esc(v.priorita)}</small>` : ''}</span></a>`;
+}
+function vPannello(el) {
+  const anni = [...new Set([oggi().slice(0, 4), ...[...R.values()].filter(r => !r.del && r.v?.data).map(r => r.v.data.slice(0, 4))])].sort().reverse();
+  const anno = F.annoP || oggi().slice(0, 4), mese = F.meseP ?? '';
+  const pref = anno + (mese ? '-' + mese : '');
+  const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+  const pres = vivi('presenza').filter(p => (p.v.data || '').startsWith(pref));
+  const oreNette = pres.reduce((s, p) => s + (calcPresenza(p).netto || 0), 0) / 60;
+  const ore = vivi('ore').filter(o => (o.v.data || '').startsWith(pref)), oreComm = ore.reduce((s, o) => s + oreDi(o), 0);
+  const tasks = vivi('attivita');
+  const taskOre = tasks.filter(a => (a.v.inizio || a.v.data || '').startsWith(pref)).reduce((s, a) => s + oreTask(a), 0);
+  const taskAttivi = tasks.filter(a => statoTask(a) === 'In Corso').length;
+  const pratiche = vivi('pratica').map(p => [p, calcPratica(p)]), inScad = pratiche.filter(([, c]) => c.allerta);
+  let h = head('Pannello di controllo', 'Presenze, ore, task e pratiche', 'Altro');
+  h += `<div class="grid2"><div class="fld"><label class="f">Anno</label><select id="pnA">${anni.map(a => `<option${a === anno ? ' selected' : ''}>${a}</option>`).join('')}</select></div>
+   <div class="fld"><label class="f">Mese</label><select id="pnM"><option value="">Tutti</option>${MESI.map((m, i) => `<option value="${pad(i + 1)}"${pad(i + 1) === mese ? ' selected' : ''}>${m}</option>`).join('')}</select></div></div>`;
+  h += `<div class="kpi2"><div><small>Ore lavorate (presenze)</small><b>${fmtOre(oreNette)}</b><span>${pres.length} giorni</span></div><div><small>Ore su commesse</small><b>${fmtOre(oreComm)}</b><span>${oreNette ? Math.round(oreComm / oreNette * 100) + '% delle ore lavorate' : '&nbsp;'}</span></div><div><small>Task in corso</small><b>${taskAttivi}</b><span>ore task nel periodo ${fmtOre(taskOre)}</span></div><div><small>Pratiche in scadenza</small><b class="${inScad.length ? 'pos' : ''}">${inScad.length}</b><span>entro 30 giorni o scadute</span></div></div>`;
+  if (inScad.length) h += `<h2 class="sec pos">Pratiche in scadenza</h2>${lista(inScad.map(x => x[0]), '')}`;
+  // per collaboratore
+  const per = {};
+  for (const p of pres) { const k = p.v.collaboratore || '—'; (per[k] ||= { n: 0, c: 0 }).n += (calcPresenza(p).netto || 0) / 60; }
+  for (const o of ore) { const k = o.v.operatore || '—'; (per[k] ||= { n: 0, c: 0 }).c += oreDi(o); }
+  const kp = Object.keys(per).sort();
+  if (kp.length) h += `<h2 class="sec">Per collaboratore</h2><div class="tw"><table class="t tsm"><thead><tr><th>Collaboratore</th><th>Ore lavorate</th><th>Ore su commesse</th><th>%</th></tr></thead><tbody>${kp.map(k => `<tr><td>${esc(breveEmail(k))}</td><td>${fmtOre(per[k].n)}</td><td>${fmtOre(per[k].c)}</td><td>${per[k].n ? Math.round(per[k].c / per[k].n * 100) + '%' : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+  // per commessa
+  const righe = vivi('commessa').map(c => {
+    const e = eco(c), prev = e.budget || figli(c.id, 'attivita').reduce((s, a) => s + n0(a.v.orePreviste), 0);
+    const cons = e.ore.filter(o => (o.v.data || '').startsWith(pref)).reduce((s, o) => s + oreDi(o), 0), consTot = e.oreEff;
+    const pa = figli(c.id, 'pratica').filter(p => !calcPratica(p).chiusa).length;
+    return { c, prev, cons, consTot, pa };
+  }).filter(x => x.cons || x.prev || x.pa || x.c.v.stato === 'Attiva').sort((a, b) => b.cons - a.cons || b.consTot - a.consTot);
+  if (righe.length) {
+    const T = righe.reduce((s, x) => ({ prev: s.prev + x.prev, cons: s.cons + x.cons, consTot: s.consTot + x.consTot, pa: s.pa + x.pa }), { prev: 0, cons: 0, consTot: 0, pa: 0 });
+    h += `<h2 class="sec">Riepilogo per commessa</h2><div class="tw"><table class="t tsm"><thead><tr><th>Commessa</th><th>Ore nel periodo</th><th>Ore totali</th><th>Previste</th><th>Scost.</th><th>Pratiche aperte</th></tr></thead><tbody>
+     ${righe.map(x => `<tr class="click" data-href="#/s/${x.c.id}"><td>${esc(x.c.v.codice ? x.c.v.codice + ' ' : '')}${esc(x.c.v.titolo)}<br><small class="muted">${esc(x.c.v.stato)}</small></td><td>${fmtOre(x.cons)}</td><td>${fmtOre(x.consTot)}</td><td>${x.prev ? fmtOre(x.prev) : '—'}</td><td class="${x.prev && x.consTot > x.prev ? 'pos' : ''}">${x.prev ? (x.consTot - x.prev > 0 ? '+' : '') + fmtOre(x.consTot - x.prev) : '—'}</td><td>${x.pa || ''}</td></tr>`).join('')}
+     <tr class="tot"><td>Totale studio</td><td>${fmtOre(T.cons)}</td><td>${fmtOre(T.consTot)}</td><td>${fmtOre(T.prev)}</td><td></td><td>${T.pa || ''}</td></tr></tbody></table></div>
+     <p class="hint">Ore previste: budget delle fasi della commessa, oppure somma delle ore previste dei suoi task.</p>`;
+  }
+  el.innerHTML = h;
+  $('#pnA').onchange = e => { F.annoP = e.target.value; render(true); };
+  $('#pnM').onchange = e => { F.meseP = e.target.value; render(true); };
+  el.querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = () => { location.hash = tr.dataset.href; });
+}
+function vSchedaStudio(r) {
+  const v = r.v;
+  if (r.t === 'presenza') { const c = calcPresenza(r); return `<div class="result" style="margin-top:12px"><small>${dataBreve(v.data)} · ${dataIt(v.data)} · ${esc(v.collaboratore || '')}</small><div class="big">${c.aperta ? 'in corso' : fmtHM(c.netto)}</div><small>ore lavorate, esclusa la pausa pranzo</small></div><div class="list">${riga('Ingresso', esc(v.ingresso))}${riga('Pausa pranzo', v.pranzoDa ? `${esc(v.pranzoDa)}–${esc(v.pranzoA || '…')} (${fmtHM(c.pranzo)})` : '')}${riga('Uscita', esc(v.uscita))}${riga('Uscita di servizio / trasferta', esc(v.trasferta))}${riga('Ore di trasferta', n0(v.oreTrasferta) ? fmtOre(n0(v.oreTrasferta)) : '')}${riga('Causale', esc(v.causale))}</div>`; }
+  if (r.t === 'pratica') { const c = calcPratica(r), comm = get(v.rif); return `${comm ? `<a class="li link" href="#/s/${comm.id}"><div class="li-l">Commessa ${esc(titoloScheda(comm))}</div><div class="li-r">›</div></a>` : ''}<div class="result" style="margin-top:12px"><small>${c.chiusa ? 'Pratica conclusa' : c.scad ? 'Scadenza calcolata' : 'Scadenza non calcolabile: servono data e termine'}</small><div class="big ${c.allerta ? 'pos' : ''}">${c.scad ? dataIt(c.scad) : '—'}</div><small>${c.gg != null && !c.chiusa ? (c.gg >= 0 ? `mancano ${c.gg} giorni` : `scaduta da ${-c.gg} giorni`) : ''}</small></div><div class="list">${riga('Tipologia', esc(v.tipologia))}${riga('Ente / Comune', esc(v.ente))}${riga('Data invio', dataIt(v.dataInvio))}${riga('Protocollo', esc(v.protocollo))}${riga('Data inizio', dataIt(v.dataInizio))}${riga('Termine', n0(v.termine) ? n0(v.termine) + ' giorni' : '')}${riga('Stato istruttoria', esc(v.statoIstr))}${riga('Stato legale', esc(v.statoLegale))}${riga('Data rilascio', dataIt(v.dataRilascio))}</div>${v.note ? `<div class="nota">${esc(v.note)}</div>` : ''}`; }
+  return '';
+}
+function vListe(el) {
+  const L = liste();
+  let h = head('Liste e opzioni', 'Valori dei menu di scelta, comuni a tutto lo studio', 'Altro');
+  h += `<div class="fld"><label class="f">Il mio nome nel CRM (solo su questo dispositivo)</label><input id="lMio" type="text" list="dl_collab" value="${esc(lsGet('mioNome', ''))}" placeholder="es. Ilario"><datalist id="dl_collab">${L.collaboratori.map(c => `<option value="${esc(c)}">`).join('')}</datalist><small class="muted">Usato per presenze, ore e task. Deve essere uguale a come compari nelle liste.</small></div><div class="btns"><button class="btn solid small" data-act="salvaMio">Salva il mio nome</button></div>`;
+  for (const k in NOMI_LISTE) h += `<h2 class="sec">${NOMI_LISTE[k]}</h2><div class="fld"><textarea id="l_${k}" rows="${Math.min(12, L[k].length + 1)}">${esc(L[k].join('\n'))}</textarea><small class="muted">Una voce per riga. I valori già usati nelle schede restano.</small></div>`;
+  h += `<div class="btns"><button class="btn solid" data-act="salvaListe">Salva le liste</button></div>`;
+  el.innerHTML = h;
+}
+/* importazione dal file Excel di gestione: le commesse con lo stesso nome vengono riconosciute e non duplicate */
+function rimappaImport(j) {
+  const mappa = {};
+  for (const r of j.rec.filter(r => r.t === 'commessa')) {
+    if (R.has(r.id)) continue;
+    const ex = vivi('commessa').find(c => norm(c.v.titolo).replace(/[^a-z0-9]/g, '') === norm(r.v.titolo).replace(/[^a-z0-9]/g, ''));
+    if (ex) mappa[r.id] = ex.id;
+  }
+  const rec = [];
+  for (const r of j.rec) {
+    if (mappa[r.id]) continue;
+    const n = { ...r, v: { ...r.v } };
+    if (n.v.rif && mappa[n.v.rif]) n.v.rif = mappa[n.v.rif];
+    rec.push(n);
+  }
+  return { rec, unite: Object.keys(mappa).length };
+}
+function vCommessaPratiche(r) {
+  const l = figli(r.id, 'pratica').sort((a, b) => (calcPratica(a).chiusa - calcPratica(b).chiusa) || (calcPratica(a).scad || '9').localeCompare(calcPratica(b).scad || '9'));
+  return `<p class="hint">Pratiche edilizie e autorizzazioni della commessa. La scadenza si calcola da data di invio (o inizio) + termine in giorni; entro 30 giorni compare l'avviso.</p>
+   <div class="btns"><button class="btn solid" data-nuovo="pratica" data-rif="${r.id}">+ Nuova pratica</button></div>${lista(l, 'Nessuna pratica registrata.')}`;
+}
+function righeTask(a) {
+  const v = a.v, oc = oreTask(a), prev = n0(v.orePreviste);
+  return riga('Stato', pill(statoTask(a), statoTask(a) === 'Completato' ? 'ok' : 'gold')) + riga('Priorità', esc(v.priorita)) + riga('Macro-fase', esc(v.fase)) + riga('Assegnata da', esc(v.assegnatoDa)) +
+    riga('Ore previste', prev ? fmtOre(prev) : '') + riga('Ore consuntivate', oc ? fmtOre(oc) : '') + riga('Scostamento', prev && oc ? `<span class="${oc > prev ? 'pos' : ''}">${oc - prev > 0 ? '+' : ''}${fmtOre(oc - prev)}</span>` : '') +
+    riga('Inizio', dataIt(v.inizio)) + riga('Fine', dataIt(v.fine));
+}
+function avvisiPratiche() { return vivi('pratica').filter(p => calcPratica(p).allerta).sort((a, b) => calcPratica(a).scad.localeCompare(calcPratica(b).scad)); }
 
 </script>
 </body>
