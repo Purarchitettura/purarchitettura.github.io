@@ -189,7 +189,7 @@ section.pane{padding-block:10px 20px}
 .tile b{font-weight:400;font-size:21px;color:var(--gold);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.25}
 .tile span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 h2.sec{font-weight:400;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:24px 0 10px}
-.list{display:block;gap:0;margin-top:0;border:1px solid var(--line);background:var(--surface)}
+.list{border:1px solid var(--line);background:var(--surface)}
 .li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--line);min-height:52px;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font-size:16px}
 .li:first-child{border-top:0}
 .list .li[role=button],.li.link{cursor:pointer}
@@ -314,7 +314,38 @@ dialog#dlg{width:100%;max-width:640px;max-height:100dvh;height:auto;padding:0;ma
 .pk-res small{color:var(--muted)}
 .pk-new{color:var(--gold)!important}
 details.box>.alist{border-left:0;border-right:0;border-bottom:0}
-.cards .card{margin:0}.chips{margin-bottom:8px}</style>
+.list{display:block;gap:0;margin-top:0}
+.cards .card{margin:0}.chips{margin-bottom:8px}
+/* --- 2.0 controllo economico --- */
+.quick.q4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:400px){.quick.q4{grid-template-columns:1fr 1fr}}
+.avvisi{display:grid;gap:6px;margin:6px 0 12px}
+.avv{font-size:14px;padding:8px 12px;border-left:3px solid var(--gold);background:var(--warn-bg);color:var(--warn-ink)}
+.avv.err{border-left-color:var(--danger);background:rgba(163,58,44,.08);color:var(--danger)}
+.kpi2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+.kpi2.k3{grid-template-columns:repeat(3,1fr)}
+@media(min-width:700px){.kpi2{grid-template-columns:repeat(4,1fr)}}
+.kpi2>div{border:1px solid var(--line);background:var(--surface);padding:12px;min-width:0}
+.kpi2 small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.kpi2 b{display:block;font-weight:400;font-size:19px;color:var(--gold);margin-top:3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi2 b.pos{color:var(--danger)}
+.kpi2 span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.ctabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none;position:sticky;top:62px;background:var(--bg);z-index:3}
+.ctabs::-webkit-scrollbar{display:none}
+.ctab{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 14px;min-height:38px;font-size:14px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.ctab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctab i{font-style:normal;background:var(--gold);color:var(--gold-ink);border-radius:9px;font-size:11px;padding:1px 6px;margin-left:4px}
+.minbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.minbtns button{border:1px solid var(--gold);background:var(--bg);color:var(--gold);border-radius:999px;min-height:36px;min-width:52px;padding:0 10px;font-size:14px;cursor:pointer}
+.minbtns button:active{background:var(--gold);color:var(--gold-ink)}
+table.tsm{min-width:0;font-size:13px}
+table.tsm th{white-space:normal;font-size:9.5px;letter-spacing:.06em}
+table.tsm td,table.tsm th{padding:7px 6px}
+.fgrid.flat{padding:0;margin-top:6px}
+.li-r.gold{color:var(--gold)}.li-r.pos{color:var(--danger)}
+.c-side.neg{color:var(--ok)}.c-side.pos{color:var(--danger)}
+b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body>
 <header class="top">
@@ -339,7 +370,7 @@ details.box>.alist{border-left:0;border-right:0;border-bottom:0}
      ogni dispositivo scrive solo il proprio file (crm-<email>-<dispositivo>.json) e legge quelli degli altri,
      così due persone non si cancellano mai a vicenda le modifiche. Per ogni scheda vale la versione più recente.
    - Le eliminazioni sono "segnate" (non cancellate) e si propagano a tutti. */
-const APP_VERSION = '1.0 · 01/12/2026';
+const APP_VERSION = '2.0 controllo economico · 01/12/2026';
 const CONFIG = {
   CLIENT_ID: '928829848704-58or7nc56lbmsmt2qhp8rblqfb302ihh.apps.googleusercontent.com',
   FOLDER_ID: '1om2EMMou_TlzvHtceYQoUyQWqKr0kskg', // cartella "CRM Purarchitettura - Dati" sul Drive dello studio
@@ -577,7 +608,13 @@ function titoloScheda(r) {
   if (!r) return '';
   if (r.t === 'contatto') return nomeContatto(r);
   if (r.t === 'commessa') return [r.v.codice, r.v.titolo].filter(Boolean).join(' · ') || 'Commessa';
-  return r.v.titolo || TIPI[r.t].nome;
+  if (r.t === 'decisione') return [r.v.num, r.v.titolo].filter(Boolean).join(' · ') || 'Variante';
+  if (r.t === 'ore') return r.v.descrizione || r.v.attivita || 'Ore';
+  if (r.t === 'fase') return r.v.nome || 'Fase';
+  if (r.t === 'costo') return r.v.descrizione || 'Costo';
+  if (r.t === 'fattura') return ['Fattura', r.v.numero].filter(Boolean).join(' ') + (r.v.descrizione ? ' · ' + r.v.descrizione : '');
+  if (r.t === 'movimento') return `${r.v.tipo || 'Movimento'} ${eur(r.v.importo)}`;
+  return r.v.titolo || TIPI[r.t]?.nome || '';
 }
 function collegato(r) { const p = r.v.rif && get(r.v.rif); return p ? titoloScheda(p) : ''; }
 function figli(id, t) { return vivi(t).filter(r => r.v.rif === id || r.v.cliente === id); }
@@ -593,6 +630,134 @@ function prossimoCodice() {
 }
 function persone() { const s = new Set(); for (const r of R.values()) { if (r.by && r.by.includes('@')) s.add(r.by); if (r.v?.resp) s.add(r.v.resp); } if (Auth.user?.email) s.add(Auth.user.email); return [...s].sort(); }
 const breveEmail = e => String(e || '').split('@')[0];
+
+/* ---------- controllo economico delle commesse (ex «Sistema Studio» in Excel) ----------
+   Stesse regole del file Excel:
+   - una variante (decisione) entra nel compenso e nel budget solo se Confermata + data conferma + evidenza;
+   - il lavoro svolto si registra sempre e pesa sui costi, anche se la variante è solo proposta;
+   - il costo orario delle ore già svolte è salvato nella riga ore (storico); lo standard valorizza le ore residue. */
+Object.assign(TIPI, {
+  decisione: { nome: 'Variante', plur: 'Varianti' },
+  ore: { nome: 'Ore', plur: 'Ore' },
+  fase: { nome: 'Fase', plur: 'Fasi' },
+  costo: { nome: 'Costo', plur: 'Costi' },
+  fattura: { nome: 'Fattura', plur: 'Fatture' },
+  movimento: { nome: 'Movimento', plur: 'Movimenti' }
+});
+Object.assign(LISTE, {
+  statoDecisione: ['Proposta', 'Confermata', 'Respinta', 'Superata'],
+  esitoDecisione: ['Aperta', 'Eseguita', 'Annullata'],
+  fonteDecisione: ['Email', 'Telefonata', 'Verbale', 'Documento', 'Incontro', 'Messaggio'],
+  attivitaOre: ['Telefonata', 'Trasferta', 'Sopralluogo', 'Analisi', 'Progettazione', 'Revisione', 'Deposito', 'Prestazione aggiuntiva', 'Amministrazione'],
+  nomiFase: ['Rilievo', 'Analisi', 'Progetto', 'Progetto preliminare', 'Progetto definitivo', 'Pratica edilizia', 'Progetto esecutivo', 'Direzione lavori', 'Revisione', 'Chiusura']
+});
+const ECO_DEF = { std: 35, obiettivo: 60, preavviso: 7 };
+function impost() { const r = R.get('impostazioni'); return { ...ECO_DEF, ...(r && !r.del ? r.v : {}) }; }
+async function salvaImpost(v) {
+  const prima = R.get('impostazioni'), now = Date.now(), me = Auth.user?.email || 'questo dispositivo';
+  const r = prima ? { ...prima, v: { ...prima.v, ...v }, u: now, by: me, dev: DEV } : { id: 'impostazioni', t: 'impostazioni', v, c: now, cby: me, u: now, by: me, dev: DEV, del: false };
+  R.set(r.id, r); await DB.put('rec', r); META.dirty = true; salvaMeta(); Sync.presto();
+}
+const n0 = x => (x === '' || x == null || isNaN(+x)) ? 0 : +x;
+const efficace = d => !!d && !d.del && d.t === 'decisione' && d.v.stato === 'Confermata' && !!d.v.dataConf && !!String(d.v.evidenza || '').trim();
+const oreDi = o => n0(o.v.minuti) / 60;
+const costoOreDi = o => oreDi(o) * n0(o.v.costoH);
+const fmtOre = h => fmt(h, Math.abs(h % 1) > 0.001 ? 2 : 0).replace(/,(\d)0$/, ',$1') + ' h';
+function movDi(docId, tipo, mov) { return (mov || vivi('movimento')).filter(m => m.v.doc === docId && m.v.tipo === tipo).reduce((s, m) => s + n0(m.v.importo), 0); }
+const residuoFattura = f => n0(f.v.totale) - movDi(f.id, 'Incasso');
+const residuoCosto = c => n0(c.v.totale) - movDi(c.id, 'Pagamento');
+function codiceDec(d) { return d ? (d.v.num || 'D') : ''; }
+
+function eco(c) {
+  const id = c.id, S = impost(), std = n0(S.std), t = oggi();
+  const fasi = figli(id, 'fase'), dec = figli(id, 'decisione'), ore = figli(id, 'ore'), costi = figli(id, 'costo'), fatt = figli(id, 'fattura'), mov = figli(id, 'movimento');
+  const sum = (l, f) => l.reduce((s, x) => s + f(x), 0);
+  const eff = dec.filter(efficace);
+  const e = { fasi, dec, ore, costi, fatt, mov, eff, std };
+  e.compBase = n0(c.v.importo); e.maturato = n0(c.v.maturato); e.costiBase = n0(c.v.costiBase); e.costiResidui = n0(c.v.costiResidui);
+  e.oreBase = sum(fasi, f => n0(f.v.oreBase)); e.oreExtra = sum(eff, d => n0(d.v.ore)); e.budget = e.oreBase + e.oreExtra;
+  e.oreEff = sum(ore, oreDi); e.oreRes = sum(fasi, f => n0(f.v.residue)); e.oreFinire = e.oreEff + e.oreRes; e.scostOre = e.oreFinire - e.budget;
+  e.extra = sum(eff, d => n0(d.v.extra)); e.compenso = e.compBase + e.extra; e.costiExtraRic = sum(eff, d => n0(d.v.costi)); e.giorni = sum(eff, d => n0(d.v.giorni));
+  e.costiSost = sum(costi, x => n0(x.v.netto)); e.costiFinire = e.costiSost + e.costiResidui;
+  e.lavSvolto = sum(ore, costoOreDi); e.lavFinire = e.lavSvolto + e.oreRes * std;
+  e.margBase = e.compBase - e.costiBase - e.oreBase * std;
+  e.margBudget = e.compenso - e.costiBase - e.costiExtraRic - e.budget * std;
+  e.margFinire = e.compenso - e.costiFinire - e.lavFinire;
+  e.margPct = e.compenso ? e.margFinire / e.compenso : null;
+  e.rend = e.oreFinire ? (e.compenso - e.costiFinire) / e.oreFinire : null;
+  e.risMaturato = e.maturato - e.costiSost - e.lavSvolto;
+  e.fatturato = sum(fatt, f => n0(f.v.netto)); e.daFatturare = Math.max(0, e.maturato - e.fatturato); e.contrDaFatt = e.compenso - e.fatturato;
+  e.crediti = sum(fatt, f => n0(f.v.totale) - movDi(f.id, 'Incasso', mov)); e.debiti = sum(costi, x => n0(x.v.totale) - movDi(x.id, 'Pagamento', mov));
+  e.incassi = sum(mov.filter(m => m.v.tipo === 'Incasso'), m => n0(m.v.importo)); e.pagamenti = sum(mov.filter(m => m.v.tipo === 'Pagamento'), m => n0(m.v.importo)); e.flusso = e.incassi - e.pagamenti;
+  e.scadenza = c.v.fine ? addGiorni(c.v.fine, e.giorni) : '';
+  // avvisi (come le colonne «Controllo» dell'Excel)
+  e.extraNoConf = ore.filter(o => o.v.decisione && !efficace(get(o.v.decisione)));
+  e.proposte = dec.filter(d => d.v.stato === 'Proposta');
+  e.confIncomplete = dec.filter(d => d.v.stato === 'Confermata' && !efficace(d));
+  e.azioniScadute = dec.filter(d => d.v.esito === 'Aperta' && d.v.scadAzione && d.v.scadAzione < t);
+  e.azioniVicine = dec.filter(d => d.v.esito === 'Aperta' && d.v.scadAzione && d.v.scadAzione >= t && d.v.scadAzione <= addGiorni(t, n0(S.preavviso)));
+  e.creditiScaduti = fatt.filter(f => n0(f.v.totale) - movDi(f.id, 'Incasso', mov) > 0.005 && f.v.scadenza && f.v.scadenza < t);
+  e.pagScaduti = costi.filter(x => n0(x.v.totale) - movDi(x.id, 'Pagamento', mov) > 0.005 && x.v.scadenza && x.v.scadenza < t);
+  e.oltreDoc = [...fatt.filter(f => n0(f.v.totale) - movDi(f.id, 'Incasso', mov) < -0.005), ...costi.filter(x => n0(x.v.totale) - movDi(x.id, 'Pagamento', mov) < -0.005)];
+  const A = e.avvisi = [], usaEco = fasi.length || dec.length || ore.length || costi.length || fatt.length || e.compBase;
+  if (usaEco) {
+    if (!fasi.length) A.push(['warn', 'Manca il budget per fasi']);
+    if (fasi.some(f => f.v.residue === '' || f.v.residue == null)) A.push(['warn', 'Stimare le ore residue delle fasi']);
+    if (e.confIncomplete.length) A.push(['err', `${e.confIncomplete.length} conferm${e.confIncomplete.length > 1 ? 'e' : 'a'} senza data o evidenza: compenso escluso`]);
+    if (e.proposte.length) A.push(['warn', `${e.proposte.length} variant${e.proposte.length > 1 ? 'i' : 'e'} da confermare`]);
+    if (e.extraNoConf.length) A.push(['err', `Lavoro extra senza conferma: ${fmtOre(e.extraNoConf.reduce((s, o) => s + oreDi(o), 0))}`]);
+    if (e.azioniScadute.length) A.push(['err', `${e.azioniScadute.length} azion${e.azioniScadute.length > 1 ? 'i' : 'e'} scadut${e.azioniScadute.length > 1 ? 'e' : 'a'}`]);
+    if (e.azioniVicine.length) A.push(['warn', `${e.azioniVicine.length} azion${e.azioniVicine.length > 1 ? 'i' : 'e'} in scadenza`]);
+    if (e.creditiScaduti.length) A.push(['err', `Crediti scaduti: ${eur(e.creditiScaduti.reduce((s, f) => s + residuoFattura(f), 0))}`]);
+    if (e.pagScaduti.length) A.push(['err', `Pagamenti scaduti: ${eur(e.pagScaduti.reduce((s, x) => s + residuoCosto(x), 0))}`]);
+    if (e.oltreDoc.length) A.push(['err', 'Movimenti oltre il totale del documento']);
+    if (e.maturato > e.compenso + 0.005 || e.contrDaFatt < -0.005) A.push(['warn', 'Verificare maturato / fatturato rispetto al compenso approvato']);
+    if (e.scostOre > 0.005) A.push(['warn', `Ore oltre il budget: +${fmtOre(e.scostOre)}`]);
+    if (e.rend != null && e.rend < n0(S.obiettivo)) A.push(['warn', `Rendimento ${eur(e.rend)}/h sotto l'obiettivo di ${eur(n0(S.obiettivo))}/h`]);
+  }
+  return e;
+}
+function ecoFase(f, e) {
+  const nome = f.v.nome;
+  const extra = e.eff.filter(d => d.v.fase === nome).reduce((s, d) => s + n0(d.v.ore), 0);
+  const eff = e.ore.filter(o => o.v.fase === nome).reduce((s, o) => s + oreDi(o), 0);
+  const base = n0(f.v.oreBase), res = n0(f.v.residue), budget = base + extra;
+  return { base, extra, budget, eff, res, finire: eff + res, scost: eff + res - budget, senzaStima: f.v.residue === '' || f.v.residue == null };
+}
+function prossimoNum(rif, t, pref) {
+  let max = 0; for (const r of figli(rif, t)) { const m = /(\d+)$/.exec(r.v.num || ''); if (m) max = Math.max(max, +m[1]); }
+  return pref + String(max + 1).padStart(3, '0');
+}
+
+/* esempio DEMO identico a quello dell'Excel (riconoscibile e rimovibile) */
+async function caricaDemo() {
+  if (vivi('commessa').some(c => c.v.demo)) { toast('L\'esempio DEMO è già presente'); return; }
+  const y = '2026';
+  const cl = await salvaScheda('contatto', null, { tipo: 'Cliente privato', cognome: 'DEMO Cliente Rossi', nome: '', note: 'Dati inventati per l\'esempio.', demo: true });
+  const c = await salvaScheda('commessa', null, { codice: 'DEMO-2026-001', titolo: 'DEMO Ristrutturazione appartamento', cliente: cl.id, fase: 'Fine lavori', stato: 'Attiva', resp: Auth.user?.email || '', inizio: `${y}-10-12`, fine: `${y}-11-09`, importo: 3000, maturato: 4200, costiBase: 400, costiResidui: 0, note: 'Esempio DEMO: dati inventati, come nel file Excel.', demo: true });
+  const F = async (nome, oreBase) => salvaScheda('fase', null, { rif: c.id, nome, oreBase, residue: 0, demo: true });
+  for (const [nome, h] of [['Rilievo', 6], ['Analisi', 10], ['Progetto', 16], ['Chiusura', 8], ['Revisione', 0]]) await F(nome, h);
+  const d1 = await salvaScheda('decisione', null, { rif: c.id, num: 'D001', titolo: 'DEMO Spostamento cucina e revisione elaborati', data: `${y}-11-03`, fase: 'Revisione', fonte: 'Telefonata', soggetti: 'DEMO Cliente Rossi; studio', stato: 'Confermata', dataConf: `${y}-11-04`, evidenza: 'DEMO 07_Decisioni/20261104_D001.eml', resp: Auth.user?.email || '', scadAzione: `${y}-11-14`, esito: 'Eseguita', extra: 1200, ore: 12, giorni: 5, costi: 100, demo: true });
+  await salvaScheda('decisione', null, { rif: c.id, num: 'D002', titolo: 'DEMO Ipotesi arredo non approvata', data: `${y}-11-12`, fase: 'Revisione', fonte: 'Email', soggetti: 'DEMO Cliente Rossi; studio', stato: 'Proposta', resp: Auth.user?.email || '', scadAzione: `${y}-12-04`, esito: 'Aperta', extra: 500, ore: 5, giorni: 2, costi: 0, demo: true });
+  const op = Auth.user?.email || '';
+  const O = async (data, fase, att, desc, min, dec) => salvaScheda('ore', null, { rif: c.id, data, fase, attivita: att, descrizione: desc, operatore: op, decisione: dec || '', minuti: min, costoH: 35, demo: true });
+  await O(`${y}-10-12`, 'Rilievo', 'Sopralluogo', 'DEMO Rilievo e restituzione', 360);
+  await O(`${y}-10-15`, 'Analisi', 'Analisi', 'DEMO Verifiche documentali', 600);
+  await O(`${y}-10-20`, 'Progetto', 'Progettazione', 'DEMO Elaborati originari', 960);
+  await O(`${y}-11-14`, 'Chiusura', 'Deposito', 'DEMO Consegna e chiusura', 480);
+  await O(`${y}-11-03`, 'Revisione', 'Telefonata', 'DEMO Definizione variante', 30, d1.id);
+  await O(`${y}-11-05`, 'Revisione', 'Trasferta', 'DEMO Trasferta per variante', 90, d1.id);
+  await O(`${y}-11-06`, 'Revisione', 'Revisione', 'DEMO Elaborati modificati', 480, d1.id);
+  await O(`${y}-11-13`, 'Revisione', 'Prestazione aggiuntiva', 'DEMO Coordinamento e consegna', 120, d1.id);
+  const c1 = await salvaScheda('costo', null, { rif: c.id, data: `${y}-10-25`, fase: 'Progetto', descrizione: 'DEMO Collaborazione esterna base', netto: 400, totale: 488, scadenza: `${y}-11-24`, documento: 'DEMO 06_Economia/costo_C001.pdf', demo: true });
+  await salvaScheda('costo', null, { rif: c.id, data: `${y}-11-10`, fase: 'Revisione', descrizione: 'DEMO Collaborazione su variante', decisione: d1.id, netto: 100, totale: 122, scadenza: `${y}-12-10`, documento: 'DEMO 06_Economia/costo_C002.pdf', demo: true });
+  const f1 = await salvaScheda('fattura', null, { rif: c.id, data: `${y}-10-12`, numero: 'DEMO 01', descrizione: 'DEMO Acconto incarico', netto: 2400, totale: 2928, scadenza: `${y}-11-11`, documento: 'DEMO 06_Economia/fattura_01.pdf', demo: true });
+  await salvaScheda('fattura', null, { rif: c.id, data: `${y}-11-16`, numero: 'DEMO 02', descrizione: 'DEMO Variante confermata', netto: 1200, totale: 1464, scadenza: `${y}-12-16`, documento: 'DEMO 06_Economia/fattura_02.pdf', demo: true });
+  await salvaScheda('movimento', null, { rif: c.id, data: `${y}-11-10`, tipo: 'Incasso', doc: f1.id, causale: 'DEMO Bonifico cliente TRN001', importo: 2928, demo: true });
+  await salvaScheda('movimento', null, { rif: c.id, data: `${y}-11-20`, tipo: 'Pagamento', doc: c1.id, causale: 'DEMO Bonifico collaboratore TRN002', importo: 488, demo: true });
+  return c;
+}
+async function rimuoviDemo() { const demoIds = new Set([...R.values()].filter(r => !r.del && r.v?.demo && r.t === 'commessa').map(r => r.id)); const l = [...R.values()].filter(r => !r.del && (r.v?.demo || demoIds.has(r.v?.rif))); for (const r of l) await eliminaScheda(r.id); return l.length; }
 
 /* ---------- campi delle schede ---------- */
 const CAMPI = {
@@ -687,7 +852,7 @@ window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); }
 
 function render(soft) {
   const { v, id } = route();
-  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : v;
+  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : v;
   $('#bnav').innerHTML = NAV.map(([k, l]) => `<button type="button" data-go="${k}" class="${k === navOn ? 'on' : ''}"${k === navOn ? ' aria-current="page"' : ''}>${svg(k)}<span>${l}</span>${k === 'oggi' && nRitardo() ? `<i>${nRitardo()}</i>` : ''}</button>`).join('');
   const y = window.scrollY;
   const views = { oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita };
@@ -707,7 +872,9 @@ function rigaAttivita(a) {
   return `<div class="arow${v.fatto ? ' done' : ''}"><button class="tick" data-fatto="${a.id}" aria-label="${v.fatto ? 'Segna da fare' : 'Segna fatta'}">${v.fatto ? '✓' : ''}</button>
   <a class="abody" href="#/s/${a.id}"><b>${esc(v.titolo || 'Attività')}</b><small>${[v.tipo && v.tipo !== 'Da fare' ? esc(v.tipo) : '', v.data ? `<span class="${late ? 'pos' : ''}">${dataBreve(v.data)}${v.ora ? ' ' + esc(v.ora) : ''}</span>` : '', ctx ? esc(ctx) : '', v.resp && v.resp !== Auth.user?.email ? '→ ' + esc(breveEmail(v.resp)) : '', v.cal ? (v.calEv ? '📅' : '📅…') : ''].filter(Boolean).join(' · ')}</small></a></div>`;
 }
+const TIPI_ECO = ['decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento'];
 function card(r) {
+  if (TIPI_ECO.includes(r.t)) return cardEco(r);
   const v = r.v;
   if (r.t === 'contatto') return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(nomeContatto(r))}</b><small>${[v.tipo, v.ragione && (v.cognome || v.nome) ? v.ragione : '', v.comune].filter(Boolean).map(esc).join(' · ')}</small></span>${v.tel ? `<span class="c-side small">${esc(v.tel)}</span>` : ''}</a>`;
   if (r.t === 'richiesta') { const cl = get(v.cliente); const fu = v.followup && APERTE.includes(v.stato) ? `<span class="${v.followup <= oggi() ? 'pos' : ''}">richiamare ${dataBreve(v.followup)}</span>` : ''; return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', v.intervento ? esc(v.intervento) : '', fu].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, clsStato(v.stato))}${v.importo !== '' && v.importo != null ? `<small>${eur(v.importo)}</small>` : ''}</span></a>`; }
@@ -729,7 +896,9 @@ function vOggi(el) {
   const vuoto = !R.size;
   let h = head('Oggi', `${GG[new Date().getDay()]} ${dataIt(t)}${nome ? ' · ' + esc(nome) : ''}`);
   if (vuoto) h += `<div class="notice"><b>Benvenuto nel CRM dello studio</b><p>Inizia aggiungendo un contatto o una richiesta. I dati restano su questo dispositivo anche senza rete e, dopo l'accesso con Google, si condividono con lo studio.</p>${!Auth.valid() ? '<div class="btns"><button class="btn solid" data-act="accedi">Accedi con Google</button></div>' : ''}</div>`;
-  h += `<div class="quick"><button class="btn gold" data-nuovo="attivita">+ Attività</button><button class="btn gold" data-nuovo="contatto">+ Contatto</button><button class="btn gold" data-nuovo="richiesta">+ Richiesta</button></div>`;
+  h += `<div class="quick q4"><button class="btn solid" data-nuovo="ore">+ Ore</button><button class="btn gold" data-nuovo="attivita">+ Attività</button><button class="btn gold" data-nuovo="contatto">+ Contatto</button><button class="btn gold" data-nuovo="richiesta">+ Richiesta</button></div>`;
+  const avv = avvisiStudio();
+  if (avv.length) h += `<h2 class="sec pos">Da controllare nelle commesse</h2><div class="cards">${avv.map(([c, l]) => `<a class="card" href="#/s/${c.id}"><span class="c-main"><b>${esc(titoloScheda(c))}</b><small>${l.map(a => `<span class="${a[0] === 'err' ? 'pos' : ''}">${esc(a[1])}</span>`).join(' · ')}</small></span><span class="c-side">›</span></a>`).join('')}</div>`;
   if (rit.length) h += `<h2 class="sec pos">In ritardo (${rit.length})</h2><div class="alist">${rit.map(rigaAttivita).join('')}</div>`;
   h += `<h2 class="sec">Oggi</h2>${og.length ? `<div class="alist">${og.map(rigaAttivita).join('')}</div>` : '<p class="empty">Niente in programma per oggi.</p>'}`;
   if (pross.length) h += `<h2 class="sec">Prossimi 7 giorni</h2><div class="alist">${pross.map(rigaAttivita).join('')}</div>`;
@@ -782,6 +951,8 @@ function vCommesse(el) {
   const att = tutte.filter(c => c.v.stato === 'Attiva');
   const perFase = LISTE.faseCommessa.map(f => [f, att.filter(c => c.v.fase === f).length]).filter(x => x[1]);
   let h = head('Commesse', `${att.length} attive`);
+  const E = att.map(eco), S2 = k => E.reduce((s, e) => s + e[k], 0);
+  if (E.some(e => e.compenso || e.fatturato || e.ore.length)) h += `<div class="tiles"><div class="tile"><small>Maturato da fatturare</small><b>${eur(S2('daFatturare')) || '€ 0'}</b><span>commesse attive</span></div><div class="tile"><small>Crediti da incassare</small><b>${eur(S2('crediti')) || '€ 0'}</b><span>${E.reduce((s, e) => s + e.creditiScaduti.length, 0)} fatture scadute</span></div><div class="tile"><small>Varianti da confermare</small><b>${E.reduce((s, e) => s + e.proposte.length, 0)}</b><span>non ancora nel compenso</span></div><div class="tile"><small>Ore nel mese</small><b>${fmtOre(vivi('ore').filter(o => (o.v.data || '').slice(0, 7) === oggi().slice(0, 7)).reduce((s, o) => s + oreDi(o), 0))}</b><span>tutte le commesse</span></div></div>`;
   if (perFase.length) h += `<div class="fasi">${perFase.map(([f, n]) => `<span>${esc(f)} <b>${n}</b></span>`).join('')}</div>`;
   h += `<div class="chips">${[['Attiva', 'Attive'], ['Sospesa', 'Sospese'], ['Chiusa', 'Chiuse'], ['tutte', 'Tutte']].map(([k, l]) => `<button class="chip${F.statoC === k ? ' on' : ''}" data-f="statoC" data-val="${k}">${l}</button>`).join('')}</div>`;
   el.innerHTML = h + lista(arr, tutte.length ? 'Nessuna commessa in questo elenco.' : 'Nessuna commessa. Si creano da una richiesta accettata o con +.') + fab('commessa');
@@ -825,10 +996,15 @@ function vScheda(el, id) {
     h += `<h2 class="sec">Attività</h2>${att.length ? `<div class="alist">${att.map(rigaAttivita).join('')}</div>` : '<p class="empty">Nessuna.</p>'}<div class="btns"><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}">+ Attività</button><button class="btn quiet small" data-act="richiama">Ricontatta fra 7 giorni</button></div>`;
   }
   if (r.t === 'commessa') {
+    const e = eco(r); h += tabsCommessa(r, e);
+    const alt = vCommessaEco(r, e);
+    if (alt !== null) { el.innerHTML = h + alt; return; }
+    if (e.avvisi.length) h += avvisiHtml(e.avvisi.slice(0, 4));
+    if (e.compenso || e.ore.length) h += `<div class="kpi2 k3"><div><small>Compenso approvato</small><b>${eur(e.compenso) || '€ 0'}</b></div><div><small>Margine a finire</small><b class="${e.margFinire < 0 ? 'pos' : ''}">${eur(e.margFinire) || '€ 0'}</b></div><div><small>Ore svolte</small><b>${fmtOre(e.oreEff)}</b><span>su ${fmtOre(e.budget)}</span></div></div>`;
     const cl = get(v.cliente), i = LISTE.faseCommessa.indexOf(v.fase);
     h += `<p class="sub-l">Fase</p><div class="steps">${LISTE.faseCommessa.map((f, k) => `<button class="step${k < i ? ' past' : ''}${k === i ? ' on' : ''}" data-fase="${esc(f)}"><i>${k + 1}</i><span>${esc(f)}</span></button>`).join('')}</div>`;
     const web = /^https?:\/\//.test(v.cartella || '');
-    h += `<div class="list">${riga('Stato', pill(v.stato, clsStato(v.stato)))}${riga('Cliente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Catasto', esc(v.catasto))}${riga('Responsabile', esc(v.resp))}${riga('Inizio', dataIt(v.inizio))}${riga('Fine prevista', v.fine ? `<span class="${v.fine < oggi() && v.stato === 'Attiva' ? 'pos' : ''}">${dataIt(v.fine)}</span>` : '')}${riga('Importo incarico', eur(v.importo))}${riga('Cartella', v.cartella ? (web ? `<a href="${esc(v.cartella)}" target="_blank" rel="noopener">Apri</a>` : `<button class="linkbtn" data-copia="${esc(v.cartella)}">Copia percorso</button>`) : '')}</div>`;
+    h += `<div class="list">${riga('Stato', pill(v.stato, clsStato(v.stato)))}${riga('Cliente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Catasto', esc(v.catasto))}${riga('Responsabile', esc(v.resp))}${riga('Inizio', dataIt(v.inizio))}${riga('Fine prevista', v.fine ? `<span class="${v.fine < oggi() && v.stato === 'Attiva' ? 'pos' : ''}">${dataIt(v.fine)}</span>` : '')}${riga('Compenso base', eur(v.importo))}${riga('Scadenza aggiornata', e.giorni && e.scadenza ? dataIt(e.scadenza) + ` (+${e.giorni} gg da varianti)` : '')}${riga('Cartella', v.cartella ? (web ? `<a href="${esc(v.cartella)}" target="_blank" rel="noopener">Apri</a>` : `<button class="linkbtn" data-copia="${esc(v.cartella)}">Copia percorso</button>`) : '')}</div>`;
     if (v.daRichiesta && get(v.daRichiesta)) h += `<a class="li link" href="#/s/${v.daRichiesta}"><div class="li-l">Dalla richiesta «${esc(get(v.daRichiesta).v.titolo)}»</div><div class="li-r">›</div></a>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
     const att = figli(id, 'attivita').sort(ordAtt), aperte = att.filter(a => !a.v.fatto), fatte = att.filter(a => a.v.fatto);
@@ -841,6 +1017,7 @@ function vScheda(el, id) {
     h += `<div class="list">${riga('Tipo', esc(v.tipo))}${riga('Quando', v.data ? `${dataBreve(v.data)} · ${dataIt(v.data)}${v.ora ? ' ore ' + esc(v.ora) : ''}` : 'senza data')}${riga('Luogo', esc(v.luogo))}${riga('Collegata a', p ? `<a href="#/s/${p.id}">${esc(titoloScheda(p))}</a>` : '')}${riga('Assegnata a', esc(v.resp))}${riga('Calendario', v.cal ? (v.calEv ? (v.calLink ? `<a href="${esc(v.calLink)}" target="_blank" rel="noopener">Nel calendario</a>` : 'Nel calendario') : v.calErr ? `<span class="pos">${esc(v.calErr)}</span>` : 'in attesa di rete o accesso') : '')}</div>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
   }
+  if (TIPI_ECO.includes(r.t)) h += vSchedaEco(r);
   h += `<div class="btns"><button class="btn gold" data-modifica="${id}">Modifica</button><button class="btn quiet" data-act="elimina">Elimina</button></div>`;
   h += `<p class="foot">Creata da ${esc(breveEmail(r.cby))} il ${new Date(r.c).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}${r.u !== r.c ? ` · modificata da ${esc(breveEmail(r.by))} il ${new Date(r.u).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</p>`;
   el.innerHTML = h;
@@ -859,7 +1036,15 @@ function vAltro(el) {
   h += `<h2 class="sec">Calendario Google</h2><p class="hint">Le attività con «Metti nel calendario» diventano appuntamenti in questo calendario.</p>
    <div class="fld"><select id="calSel"><option value="${esc(Cal.id())}">${esc(lsGet('calNome', Cal.id() === 'primary' ? 'Calendario personale' : Cal.id()))}</option></select></div>
    <div class="btns"><button class="btn quiet small" data-act="calendari">Scegli un altro calendario</button></div>`;
-  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita'].map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
+  const S = impost();
+  h += `<h2 class="sec">Controllo economico</h2><p class="hint">Valori comuni a tutto lo studio. Il costo standard valorizza le ore ancora da fare; le ore già registrate tengono il loro costo.</p>
+   <div class="fgrid flat"><div class="fld"><label class="f">Costo interno standard (€/h)</label><input id="s_std" type="text" inputmode="decimal" value="${esc(String(S.std).replace('.', ','))}"></div>
+   <div class="fld"><label class="f">Rendimento obiettivo (€/h)</label><input id="s_obiettivo" type="text" inputmode="decimal" value="${esc(String(S.obiettivo).replace('.', ','))}"></div>
+   <div class="fld"><label class="f">Preavviso scadenze (giorni)</label><input id="s_preavviso" type="text" inputmode="numeric" value="${esc(S.preavviso)}"></div></div>
+   <div class="btns"><button class="btn solid small" data-act="salvaImpost">Salva valori</button></div>
+   <h2 class="sec">Esempio</h2><p class="hint">L'esempio DEMO dell'Excel (variante «spostamento cucina») con dati inventati, per vedere come funziona. Si rimuove con un tocco.</p>
+   <div class="btns">${vivi('commessa').some(c => c.v.demo) ? '<button class="btn quiet small" data-act="vediDemo">Apri l\'esempio</button><button class="btn quiet small" data-act="rimuoviDemo">Rimuovi esempio DEMO</button>' : '<button class="btn quiet small" data-act="caricaDemo">Carica esempio DEMO</button>'}</div>`;
+  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento'].map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
    <div class="btns"><button class="btn quiet small" data-act="backup">Scarica backup completo</button><button class="btn quiet small" data-act="ripristina">Carica backup</button></div>
    <p class="hint">Il backup unisce: aggiunge le schede che mancano e aggiorna solo quelle più vecchie, senza cancellare nulla.</p>`;
   h += `<h2 class="sec">Come funziona</h2><div class="nota small">Ogni modifica si salva subito su questo dispositivo, anche senza rete. Con la rete il CRM si allinea con l'archivio riservato dello studio su Google Drive: ogni dispositivo scrive solo il proprio file, quindi nessuno sovrascrive il lavoro degli altri. Se due persone cambiano la stessa scheda, resta la modifica più recente. Accede solo chi ha accesso alla cartella del CRM su Drive.</div>
@@ -873,6 +1058,9 @@ function valoreDefault(f) { return typeof f.def === 'function' ? f.def() : f.def
 function formScheda(t, id, preset = {}) {
   const r = id ? get(id) : null, v = r ? { ...r.v } : {};
   if (!r) for (const f of CAMPI[t]) v[f.k] = preset[f.k] ?? valoreDefault(f);
+  if (!r && TIPI_ECO.includes(t) && !v.rif && lsGet('ultimaComm', '') && get(lsGet('ultimaComm', ''))) v.rif = lsGet('ultimaComm', '');
+  if (!r && TIPI_ECO.includes(t) && !v.rif) { const att = vivi('commessa').filter(c => c.v.stato === 'Attiva'); if (att.length === 1) v.rif = att[0].id; }
+  if (r && preset._set) Object.assign(v, preset._set);
   const d = $('#dlg');
   const campo = f => {
     const val = v[f.k] ?? '', lab = `<label class="f" for="f_${f.k}">${esc(f.l)}${f.req ? ' *' : ''}</label>`;
@@ -882,25 +1070,36 @@ function formScheda(t, id, preset = {}) {
     else if (f.type === 'textarea') inp = `<textarea id="f_${f.k}" name="${f.k}" rows="3">${esc(val)}</textarea>`;
     else if (f.type === 'check') return `<label class="chk${f.wide ? ' wide' : ''}"${hide}><input type="checkbox" name="${f.k}" ${val ? 'checked' : ''}><span>${esc(f.l)}</span></label>`;
     else if (f.type === 'picker') { const sel = val && get(val); inp = `<div class="picker" data-k="${f.k}" data-tipi="${f.tipi.join(',')}"><input type="hidden" name="${f.k}" value="${esc(val)}"><div class="pk-sel"${sel ? '' : ' hidden'}><span>${sel ? esc(titoloScheda(sel)) + ' <small>' + TIPI[sel.t].nome + '</small>' : ''}</span><button type="button" class="pk-x" aria-label="Togli">×</button></div><input type="search" class="pk-q" placeholder="Cerca${f.tipi.length > 1 ? ' contatto, richiesta o commessa' : ' o scrivi un nome nuovo'}…" autocomplete="off"${sel ? ' hidden' : ''}><div class="pk-res"></div></div>`; }
+    else if (f.type === 'dyn') inp = `<select id="f_${f.k}" name="${f.k}" data-dyn="${f.k}">${f.opts(v).map(([o, l]) => `<option${o === val ? ' selected' : ''} value="${esc(o)}">${esc(l)}</option>`).join('')}</select>`;
+    else if (f.type === 'minuti') inp = `<input id="f_${f.k}" name="${f.k}" type="number" inputmode="numeric" min="1" value="${esc(val)}" placeholder="minuti"><div class="minbtns">${[15, 30, 60, 90, 120, 240, 480].map(m => `<button type="button" data-min="${m}">${m < 60 ? m + "'" : String(m / 60).replace('.', ',') + ' h'}</button>`).join('')}</div><small class="muted" data-oreprev></small>`;
+    else if (f.type === 'text' && f.list) inp = `<input id="f_${f.k}" name="${f.k}" type="text" list="dl_${f.list}" value="${esc(val)}"${f.req ? ' required' : ''} autocomplete="off"><datalist id="dl_${f.list}">${(LISTE[f.list] || []).map(o => `<option value="${esc(o)}">`).join('')}</datalist>`;
     else if (f.type === 'persona') inp = `<input id="f_${f.k}" name="${f.k}" type="text" list="dl_persone" value="${esc(val)}" autocomplete="off">`;
     else if (f.type === 'money') inp = `<input id="f_${f.k}" name="${f.k}" type="text" inputmode="decimal" value="${val === '' ? '' : esc(String(val).replace('.', ','))}" placeholder="0">`;
     else inp = `<input id="f_${f.k}" name="${f.k}" type="${f.type}" value="${esc(val)}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}${f.req ? ' required' : ''}${f.type === 'number' ? ' inputmode="numeric"' : ''}>`;
     return `<div class="fld${f.wide ? ' wide' : ''}"${hide}>${lab}${inp}${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</div>`;
   };
-  d.innerHTML = `<form method="dialog" novalidate><div class="dhead"><button type="button" class="btn quiet small" value="no" data-chiudi>Annulla</button><h3>${r ? 'Modifica' : 'Nuova'} ${TIPI[t].nome.toLowerCase()}</h3><button class="btn solid small" value="ok">Salva</button></div>
+  d.innerHTML = `<form method="dialog" novalidate><div class="dhead"><button type="button" class="btn quiet small" value="no" data-chiudi>Annulla</button><h3>${r ? 'Modifica ' + (t === 'ore' ? 'ore' : TIPI[t].nome.toLowerCase()) : t === 'ore' ? 'Registra ore' : (['contatto', 'costo', 'movimento'].includes(t) ? 'Nuovo ' : 'Nuova ') + TIPI[t].nome.toLowerCase()}</h3><button class="btn solid small" value="ok">Salva</button></div>
    <div class="fgrid">${CAMPI[t].map(campo).join('')}</div><datalist id="dl_persone">${persone().map(p => `<option value="${esc(p)}">`).join('')}</datalist></form>`;
   const form = d.querySelector('form');
   d.querySelector('[data-chiudi]').onclick = () => d.close();
   form.querySelectorAll('.picker').forEach(initPicker);
+  const leggi = () => { const o = {}; for (const f of CAMPI[t]) { const i = form.elements[f.k]; if (i) o[f.k] = f.type === 'check' ? i.checked : i.value; } return o; };
+  const aggiornaDyn = () => { const cur = leggi(); for (const f of CAMPI[t].filter(f => f.type === 'dyn')) { const s = form.elements[f.k], keep = s.value; s.innerHTML = f.opts(cur).map(([o, l]) => `<option value="${esc(o)}">${esc(l)}</option>`).join(''); s.value = [...s.options].some(o => o.value === keep) ? keep : ''; } };
+  form.addEventListener('crm-change', aggiornaDyn);
+  form.addEventListener('change', ev => { if (ev.target.name === 'tipo' && CAMPI[t].some(f => f.type === 'dyn')) aggiornaDyn(); });
+  const minI = form.querySelector('[name=minuti]');
+  if (minI) { const info = () => { const m = +minI.value || 0; form.querySelector('[data-oreprev]').textContent = m ? `= ${fmtOre(m / 60)}` : ''; }; minI.oninput = info; info(); form.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { minI.value = b.dataset.min; info(); }); }
   const ora = form.querySelector('[name=ora]'); if (ora) ora.oninput = () => { const w = form.querySelector('[name=durata]')?.closest('.fld'); if (w) w.hidden = !ora.value; };
   form.onsubmit = async e => {
     e.preventDefault();
     const nv = {};
-    for (const f of CAMPI[t]) { const i = form.elements[f.k]; if (!i) continue; let x = f.type === 'check' ? i.checked : String(i.value).trim(); if (f.type === 'money') x = toNum(x); if (f.type === 'number') x = x === '' ? '' : +x; nv[f.k] = x; }
+    for (const f of CAMPI[t]) { const i = form.elements[f.k]; if (!i) continue; let x = f.type === 'check' ? i.checked : String(i.value).trim(); if (f.type === 'money') x = toNum(x); if (f.type === 'number' || f.type === 'minuti') x = x === '' ? '' : +String(x).replace(',', '.'); nv[f.k] = x; }
     const mancano = CAMPI[t].filter(f => f.req && !nv[f.k]);
     if (t === 'contatto' && !nv.cognome && !nv.nome && !nv.ragione) { toast('Scrivi almeno un nome o la ragione sociale'); return; }
     if (mancano.length) { toast('Compila: ' + mancano.map(f => f.l).join(', ')); form.elements[mancano[0].k]?.focus(); return; }
     Object.assign(nv, preset._extra || {});
+    if (!id && t === 'decisione') nv.num = prossimoNum(nv.rif, 'decisione', 'D');
+    if (TIPI_ECO.includes(t) && nv.rif) lsSet('ultimaComm', nv.rif);
     const saved = await salvaScheda(t, id, nv);
     if (t === 'attivita' && (Cal.vuole(saved) || saved.v.calEv)) Cal.segna(saved.id);
     d.close(); toast('Salvato');
@@ -911,8 +1110,9 @@ function formScheda(t, id, preset = {}) {
 }
 function initPicker(pk) {
   const k = pk.dataset.k, tipi = pk.dataset.tipi.split(','), hid = pk.querySelector('input[type=hidden]'), q = pk.querySelector('.pk-q'), res = pk.querySelector('.pk-res'), sel = pk.querySelector('.pk-sel');
-  const scegli = r => { hid.value = r.id; sel.querySelector('span').innerHTML = esc(titoloScheda(r)) + ' <small>' + TIPI[r.t].nome + '</small>'; sel.hidden = false; q.hidden = true; q.value = ''; res.innerHTML = ''; };
-  pk.querySelector('.pk-x').onclick = () => { hid.value = ''; sel.hidden = true; q.hidden = false; q.focus(); };
+  const avvisa = () => pk.closest('form')?.dispatchEvent(new Event('crm-change'));
+  const scegli = r => { hid.value = r.id; sel.querySelector('span').innerHTML = esc(titoloScheda(r)) + ' <small>' + TIPI[r.t].nome + '</small>'; sel.hidden = false; q.hidden = true; q.value = ''; res.innerHTML = ''; avvisa(); };
+  pk.querySelector('.pk-x').onclick = () => { hid.value = ''; sel.hidden = true; q.hidden = false; q.focus(); avvisa(); };
   q.oninput = () => {
     const s = norm(q.value).trim(); if (!s) { res.innerHTML = ''; return; }
     const m = [...R.values()].filter(r => !r.del && tipi.includes(r.t) && norm(titoloScheda(r) + ' ' + (r.v.tel || '') + ' ' + (r.v.comune || '')).includes(s)).slice(0, 8);
@@ -925,10 +1125,11 @@ function initPicker(pk) {
 
 /* ---------- azioni ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-go],[data-nuovo],[data-modifica],[data-fatto],[data-f],[data-act],[data-stato],[data-fase],[data-csv],[data-copia],[data-back]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-nuovo],[data-modifica],[data-fatto],[data-f],[data-act],[data-stato],[data-fase],[data-csv],[data-copia],[data-back],[data-ctab]'); if (!t) return;
+  if (t.dataset.ctab) { F.ctab = t.dataset.ctab; render(true); return; }
   if (t.dataset.back !== undefined) { history.length > 1 ? history.back() : vai('oggi'); return; }
   if (t.dataset.go) { vai(t.dataset.go); return; }
-  if (t.dataset.nuovo) { const preset = {}; if (t.dataset.rif) preset.rif = t.dataset.rif; if (t.dataset.cliente) preset.cliente = t.dataset.cliente; if (t.dataset.tipo) preset.tipo = t.dataset.tipo; if (route().v === 's') preset._resta = true; formScheda(t.dataset.nuovo, null, preset); return; }
+  if (t.dataset.nuovo) { const preset = {}; for (const k of ['rif', 'cliente', 'tipo', 'decisione', 'fase']) if (t.dataset[k]) preset[k] = t.dataset[k]; if (route().v === 's') preset._resta = true; formScheda(t.dataset.nuovo, null, preset); return; }
   if (t.dataset.modifica) { const r = get(t.dataset.modifica); formScheda(r.t, r.id); return; }
   if (t.dataset.fatto) { e.preventDefault(); const r = get(t.dataset.fatto); const s = await salvaScheda('attivita', r.id, { fatto: !r.v.fatto, fattoIl: !r.v.fatto ? oggi() : '' }); if (s.v.calEv) Cal.segna(s.id); toast(s.v.fatto ? 'Fatta ✓' : 'Di nuovo da fare'); render(true); return; }
   if (t.dataset.f) { F[t.dataset.f] = t.dataset.f === 'mostraFatte' ? !!t.dataset.val : t.dataset.val; render(true); return; }
@@ -948,6 +1149,13 @@ document.addEventListener('click', async e => {
     case 'calendari': try { if (!Auth.valid()) { Auth.start(); break; } const l = await Cal.elenco(); const s = $('#calSel'); s.innerHTML = l.map(c => `<option value="${esc(c.id)}"${c.id === Cal.id() ? ' selected' : ''}>${esc(c.nome)}</option>`).join(''); toast('Scegli il calendario dall\'elenco'); s.focus(); } catch (er) { toast(er.auth ? 'Accedi di nuovo con Google' : 'Elenco calendari non disponibile: ' + er.message); if (er.auth || er.status === 403) Auth.start(); } break;
     case 'backup': download(`CRM_Purarchitettura_backup_${oggi().replace(/-/g, '')}.json`, new Blob([JSON.stringify({ app: 'crm-purarchitettura', formato: 1, salvato: new Date().toISOString(), rec: [...R.values()] })], { type: 'application/json' })); break;
     case 'ripristina': $('#fileJson').click(); break;
+    case 'conferma': if (r) formScheda('decisione', id, { _set: { stato: 'Confermata', dataConf: r.v.dataConf || oggi() } }); break;
+    case 'incasso': case 'pagamento': if (r) { const res = t.dataset.act === 'incasso' ? residuoFattura(r) : residuoCosto(r); formScheda('movimento', null, { rif: r.v.rif, tipo: t.dataset.act === 'incasso' ? 'Incasso' : 'Pagamento', doc: id, importo: Math.round(res * 100) / 100, _resta: true }); } break;
+    case 'residue': if (r) { formScheda('fase', id); setTimeout(() => { const i = $('#dlg [name=residue]'); i?.focus(); i?.select(); }, 120); } break;
+    case 'salvaImpost': { const v = { std: toNum($('#s_std').value), obiettivo: toNum($('#s_obiettivo').value), preavviso: toNum($('#s_preavviso').value) }; if ([v.std, v.obiettivo, v.preavviso].some(x => x === '')) { toast('Inserisci tutti e tre i valori'); break; } await salvaImpost(v); toast('Valori salvati per tutto lo studio'); render(true); } break;
+    case 'caricaDemo': { const c = await caricaDemo(); if (c) { F.ctab = 'eco'; toast('Esempio DEMO caricato'); vai('s/' + c.id); } } break;
+    case 'vediDemo': { const c = vivi('commessa').find(c => c.v.demo); if (c) { F.ctab = 'eco'; vai('s/' + c.id); } } break;
+    case 'rimuoviDemo': if (confirm('Rimuovere tutte le schede DEMO (commessa, cliente, varianti, ore, costi, fatture, movimenti)?')) { const n = await rimuoviDemo(); toast(`Rimosse ${n} schede DEMO`); render(); } break;
   }
 });
 $('#fileJson').onchange = async e => {
@@ -962,7 +1170,7 @@ $('#fileJson').onchange = async e => {
 function esportaCsv(t) {
   const campi = CAMPI[t].filter(f => f.type !== 'picker');
   const rows = vivi(t).map(r => {
-    const base = campi.map(f => { const x = r.v[f.k]; return f.type === 'check' ? (x ? 'sì' : '') : f.type === 'date' ? dataIt(x) : x ?? ''; });
+    const base = campi.map(f => { const x = r.v[f.k]; return f.type === 'check' ? (x ? 'sì' : '') : f.type === 'date' ? dataIt(x) : f.type === 'dyn' && x && get(x) ? titoloScheda(get(x)) : x ?? ''; });
     const link = CAMPI[t].filter(f => f.type === 'picker').map(f => titoloScheda(get(r.v[f.k])));
     return [...link, ...base, breveEmail(r.by), new Date(r.u).toLocaleString('it-IT')];
   });
@@ -986,6 +1194,191 @@ function esportaCsv(t) {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Sync.run(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
+
+/* ---------- campi delle schede economiche ---------- */
+const optsFasi = v => { const c = v.rif && get(v.rif); const l = c ? figli(c.id, 'fase').map(f => f.v.nome).filter(Boolean) : []; return [['', '—'], ...[...new Set(l)].map(x => [x, x])]; };
+const optsDec = v => { const c = v.rif && get(v.rif); const l = c ? figli(c.id, 'decisione').sort((a, b) => String(a.v.num).localeCompare(String(b.v.num))) : []; return [['', '— nessuna (lavoro previsto)'], ...l.map(d => [d.id, `${d.v.num || ''} ${d.v.titolo || ''} · ${d.v.stato}`])]; };
+const optsDoc = v => { const c = v.rif && get(v.rif); if (!c) return [['', '— scegli prima la commessa']]; const t = v.tipo === 'Pagamento' ? 'costo' : 'fattura'; return [['', '—'], ...figli(c.id, t).map(d => [d.id, `${titoloScheda(d)} · ${eur(d.v.totale)}`])]; };
+const RIF_COMM = { k: 'rif', l: 'Commessa', type: 'picker', tipi: ['commessa'], wide: true, req: true };
+Object.assign(CAMPI, {
+  ore: [RIF_COMM,
+    { k: 'data', l: 'Data', type: 'date', def: () => oggi() },
+    { k: 'minuti', l: 'Minuti', type: 'minuti', req: true },
+    { k: 'fase', l: 'Fase', type: 'dyn', opts: optsFasi },
+    { k: 'attivita', l: 'Attività', type: 'select', opts: LISTE.attivitaOre, def: 'Progettazione' },
+    { k: 'descrizione', l: 'Descrizione', type: 'text', wide: true, ph: 'es. Revisione tavole dopo incontro' },
+    { k: 'decisione', l: 'Lavoro dovuto a una variante', type: 'dyn', opts: optsDec, wide: true },
+    { k: 'operatore', l: 'Operatore', type: 'persona', def: () => Auth.user?.email || '' },
+    { k: 'costoH', l: 'Costo orario (€/h)', type: 'money', def: () => impost().std, hint: 'salvato come valore: cambiare lo standard non riscrive le ore già registrate' }],
+  fase: [RIF_COMM,
+    { k: 'nome', l: 'Fase', type: 'text', req: true, list: 'nomiFase' },
+    { k: 'oreBase', l: 'Ore previste (base)', type: 'number', def: '' },
+    { k: 'residue', l: 'Ore ancora necessarie (stima)', type: 'number', def: '', hint: 'da aggiornare ogni settimana; 0 se la fase è finita' },
+    { k: 'note', l: 'Note', type: 'textarea', wide: true }],
+  decisione: [RIF_COMM,
+    { k: 'titolo', l: 'Cosa chiede o decide il cliente', type: 'text', req: true, wide: true, ph: 'es. Spostamento cucina e revisione elaborati' },
+    { k: 'data', l: 'Data richiesta', type: 'date', def: () => oggi() },
+    { k: 'fase', l: 'Fase', type: 'dyn', opts: optsFasi },
+    { k: 'fonte', l: 'Fonte della richiesta', type: 'select', opts: ['', ...LISTE.fonteDecisione] },
+    { k: 'soggetti', l: 'Soggetti coinvolti', type: 'text', ph: 'cliente, tecnico, impresa…' },
+    { k: 'stato', l: 'Stato', type: 'select', opts: LISTE.statoDecisione, def: 'Proposta' },
+    { k: 'dataConf', l: 'Data conferma', type: 'date' },
+    { k: 'evidenza', l: 'Evidenza della conferma', type: 'text', wide: true, ph: 'email, verbale o documento firmato (percorso o link)' },
+    { k: 'extra', l: 'Compenso aggiuntivo (€, netto)', type: 'money' },
+    { k: 'ore', l: 'Ore aggiuntive stimate', type: 'number' },
+    { k: 'giorni', l: 'Giorni di proroga', type: 'number' },
+    { k: 'costi', l: 'Costi esterni aggiuntivi (€)', type: 'money' },
+    { k: 'resp', l: 'Chi deve agire', type: 'persona', def: () => Auth.user?.email || '' },
+    { k: 'scadAzione', l: 'Entro quando', type: 'date' },
+    { k: 'esito', l: 'Esito dell\'azione', type: 'select', opts: LISTE.esitoDecisione, def: 'Aperta' },
+    { k: 'precedente', l: 'Sostituisce la variante', type: 'dyn', opts: optsDec, wide: true },
+    { k: 'note', l: 'Note', type: 'textarea', wide: true }],
+  costo: [RIF_COMM,
+    { k: 'descrizione', l: 'Descrizione / fornitore', type: 'text', req: true, wide: true },
+    { k: 'data', l: 'Data (competenza)', type: 'date', def: () => oggi() },
+    { k: 'fase', l: 'Fase', type: 'dyn', opts: optsFasi },
+    { k: 'netto', l: 'Costo netto (€)', type: 'money', req: true },
+    { k: 'totale', l: 'Totale da pagare (€)', type: 'money', hint: 'dal documento, compresi eventuali oneri' },
+    { k: 'scadenza', l: 'Scadenza pagamento', type: 'date' },
+    { k: 'decisione', l: 'Dovuto a una variante', type: 'dyn', opts: optsDec, wide: true },
+    { k: 'documento', l: 'Documento', type: 'text', wide: true, ph: 'percorso o link del documento' }],
+  fattura: [RIF_COMM,
+    { k: 'numero', l: 'Numero', type: 'text', req: true },
+    { k: 'data', l: 'Data emissione', type: 'date', def: () => oggi() },
+    { k: 'descrizione', l: 'Descrizione', type: 'text', wide: true, ph: 'es. Acconto incarico' },
+    { k: 'netto', l: 'Compenso netto (€)', type: 'money', req: true },
+    { k: 'totale', l: 'Totale da incassare (€)', type: 'money', hint: 'dal documento: il CRM non fa calcoli fiscali' },
+    { k: 'scadenza', l: 'Scadenza', type: 'date' },
+    { k: 'documento', l: 'Documento', type: 'text', wide: true }],
+  movimento: [RIF_COMM,
+    { k: 'tipo', l: 'Tipo', type: 'select', opts: ['Incasso', 'Pagamento'], def: 'Incasso' },
+    { k: 'data', l: 'Data banca', type: 'date', def: () => oggi() },
+    { k: 'doc', l: 'Fattura o costo', type: 'dyn', opts: optsDoc, wide: true, req: true },
+    { k: 'importo', l: 'Importo (€)', type: 'money', req: true },
+    { k: 'causale', l: 'Causale / riferimento banca', type: 'text', wide: true }]
+});
+CAMPI.commessa.splice(CAMPI.commessa.findIndex(f => f.k === 'importo'), 1,
+  { k: 'importo', l: 'Compenso base (€, netto)', type: 'money' },
+  { k: 'maturato', l: 'Compenso maturato (€)', type: 'money', hint: 'aggiornare a mano: fasi completate o avanzamento documentato' },
+  { k: 'costiBase', l: 'Costi esterni previsti (€)', type: 'money' },
+  { k: 'costiResidui', l: 'Costi esterni ancora da sostenere (€)', type: 'money' });
+CAMPI.commessa.find(f => f.k === 'fine').l = 'Scadenza / fine prevista';
+
+/* ---------- righe e schede economiche ---------- */
+function cardEco(r) {
+  const v = r.v;
+  if (r.t === 'decisione') { const ef = efficace(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(titoloScheda(r))}</b><small>${[dataIt(v.data), v.fase, ef ? 'nel compenso' : v.stato === 'Confermata' ? '<span class="pos">conferma incompleta</span>' : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, ef ? 'ok' : v.stato === 'Proposta' ? 'gold' : v.stato === 'Confermata' ? 'err' : 'muted')}${n0(v.extra) ? `<small>+${eur(v.extra)}</small>` : ''}</span></a>`; }
+  if (r.t === 'ore') { const dec = v.decisione && get(v.decisione); const warn = dec && !efficace(dec); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.descrizione || v.attivita || 'Ore')}</b><small>${[dataBreve(v.data), v.fase, v.attivita, dec ? (warn ? `<span class="pos">${esc(dec.v.num)} da confermare</span>` : esc(dec.v.num)) : '', v.operatore && v.operatore !== Auth.user?.email ? esc(breveEmail(v.operatore)) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side"><b class="num">${fmtOre(oreDi(r))}</b></span></a>`; }
+  if (r.t === 'costo') { const res = residuoCosto(r), sc = res > 0.005 && v.scadenza && v.scadenza < oggi(); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.descrizione)}</b><small>${[dataIt(v.data), v.fase, res > 0.005 ? `<span class="${sc ? 'pos' : ''}">da pagare ${eur(res)}${v.scadenza ? ' entro ' + dataIt(v.scadenza) : ''}</span>` : 'pagato'].filter(Boolean).join(' · ')}</small></span><span class="c-side">${eur(v.netto)}</span></a>`; }
+  if (r.t === 'fattura') { const res = residuoFattura(r), sc = res > 0.005 && v.scadenza && v.scadenza < oggi(); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(titoloScheda(r))}</b><small>${[dataIt(v.data), res > 0.005 ? `<span class="${sc ? 'pos' : ''}">da incassare ${eur(res)}${sc ? ' · scaduta' : ''}</span>` : 'incassata'].filter(Boolean).join(' · ')}</small></span><span class="c-side">${eur(v.totale || v.netto)}<small>netto ${eur(v.netto)}</small></span></a>`; }
+  if (r.t === 'movimento') { const d = get(v.doc); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.tipo)}${d ? ' · ' + esc(titoloScheda(d)) : ''}</b><small>${[dataIt(v.data), esc(v.causale || '')].filter(Boolean).join(' · ')}</small></span><span class="c-side ${v.tipo === 'Incasso' ? 'neg' : 'pos'}">${v.tipo === 'Incasso' ? '+' : '−'}${eur(v.importo)}</span></a>`; }
+  if (r.t === 'fase') return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.nome)}</b></span></a>`;
+  return '';
+}
+const avvisiHtml = l => l.length ? `<div class="avvisi">${l.map(([c, t]) => `<div class="avv ${c}">${esc(t)}</div>`).join('')}</div>` : '';
+function righeEco(e) {
+  const I = (l, v, sub = '', cls = '') => `<div class="li"><div class="li-l">${l}${sub ? `<small>${sub}</small>` : ''}</div><div class="li-r ${cls}">${v}</div></div>`;
+  const pct = e.margPct == null ? 'n.a.' : fmt(e.margPct * 100, 1) + '%';
+  return `<h2 class="sec">Risultato previsto a fine incarico</h2><div class="kpi2">
+    <div><small>Compenso approvato</small><b>${eur(e.compenso) || '€ 0'}</b><span>base ${eur(e.compBase) || '€ 0'}${e.extra ? ' + varianti ' + eur(e.extra) : ''}</span></div>
+    <div><small>Margine a finire</small><b class="${e.margFinire < 0 ? 'pos' : ''}">${eur(e.margFinire) || '€ 0'}</b><span>${pct}</span></div>
+    <div><small>Rendimento</small><b class="${e.rend != null && e.rend < impost().obiettivo ? 'pos' : ''}">${e.rend == null ? 'n.a.' : eur(e.rend) + '/h'}</b><span>obiettivo ${eur(impost().obiettivo)}/h</span></div>
+    <div><small>Ore</small><b class="${e.scostOre > 0.005 ? 'pos' : ''}">${fmtOre(e.oreFinire)}</b><span>budget ${fmtOre(e.budget)}</span></div></div>
+   <div class="list">
+    ${I('Ore svolte / residue', `${fmtOre(e.oreEff)} / ${fmtOre(e.oreRes)}`, `budget ${fmtOre(e.oreBase)} base + ${fmtOre(e.oreExtra)} da varianti confermate`)}
+    ${I('Scostamento ore a fine incarico', (e.scostOre > 0 ? '+' : '') + fmtOre(e.scostOre), 'positivo = oltre il budget', e.scostOre > 0.005 ? 'pos' : '')}
+    ${I('Costi esterni a finire', eur(e.costiFinire) || '€ 0', `sostenuti ${eur(e.costiSost) || '€ 0'} + da sostenere ${eur(e.costiResidui) || '€ 0'}`)}
+    ${I('Costo del lavoro a finire', eur(e.lavFinire) || '€ 0', `svolto ${eur(e.lavSvolto) || '€ 0'} + residue × ${eur(e.std)}/h`)}
+    ${I('Margine iniziale', eur(e.margBase) || '€ 0', 'compenso base − costi base − ore base × costo standard')}
+    ${I('Margine con varianti confermate', eur(e.margBudget) || '€ 0', 'a budget aggiornato')}
+    ${e.scadenza ? I('Scadenza aggiornata', dataIt(e.scadenza), e.giorni ? `+${e.giorni} giorni da varianti` : '') : ''}
+   </div>
+   <h2 class="sec">Fatturare e incassare</h2><div class="list">
+    ${I('Compenso maturato', eur(e.maturato) || '€ 0', 'aggiornato a mano nella commessa')}
+    ${I('Risultato sul maturato', eur(e.risMaturato) || '€ 0', 'maturato − costi sostenuti − costo ore svolte')}
+    ${I('Fatturato netto', eur(e.fatturato) || '€ 0')}
+    ${I('Maturato da fatturare', eur(e.daFatturare) || '€ 0', '', e.daFatturare > 0.005 ? 'gold' : '')}
+    ${I('Contratto ancora da fatturare', eur(e.contrDaFatt) || '€ 0', '', e.contrDaFatt < -0.005 ? 'pos' : '')}
+    ${I('Crediti da incassare', eur(e.crediti) || '€ 0', 'totali fatture − incassi', e.creditiScaduti.length ? 'pos' : '')}
+    ${I('Da pagare ai fornitori', eur(e.debiti) || '€ 0', '', e.pagScaduti.length ? 'pos' : '')}
+    ${I('Flusso di cassa della commessa', eur(e.flusso) || '€ 0', `incassi ${eur(e.incassi) || '€ 0'} − pagamenti ${eur(e.pagamenti) || '€ 0'} · non è la disponibilità dello studio`)}
+   </div>`;
+}
+function tabsCommessa(r, e) {
+  const tab = F.ctab || 'info';
+  const n = (l) => l.length ? ` <i>${l.length}</i>` : '';
+  const tabs = [['info', 'Scheda'], ['eco', 'Economia'], ['varianti', 'Varianti' + n(e.proposte)], ['ore', 'Ore e fasi'], ['doc', 'Fatture e costi']];
+  return `<div class="ctabs">${tabs.map(([k, l]) => `<button class="ctab${tab === k ? ' on' : ''}" data-ctab="${k}">${l}</button>`).join('')}</div>`;
+}
+function vCommessaEco(r, e) {
+  const id = r.id, tab = F.ctab || 'info';
+  if (tab === 'eco') return avvisiHtml(e.avvisi) + righeEco(e) + `<div class="btns"><button class="btn quiet small" data-modifica="${id}">Compenso, maturato e costi previsti</button></div>`;
+  if (tab === 'varianti') {
+    const l = e.dec.sort((a, b) => String(b.v.num).localeCompare(String(a.v.num)));
+    return `<p class="hint">Ogni richiesta del cliente diventa una variante. Entra nel compenso solo quando è <b>Confermata</b>, con data e prova della conferma (email, verbale…). Il lavoro si registra comunque.</p>
+     <div class="btns"><button class="btn solid" data-nuovo="decisione" data-rif="${id}">+ Nuova variante</button></div>${lista(l, 'Nessuna variante registrata.')}`;
+  }
+  if (tab === 'ore') {
+    const fasi = e.fasi.sort((a, b) => (a.c || 0) - (b.c || 0));
+    const righe = fasi.map(f => { const x = ecoFase(f, e); return `<a class="card" href="#/s/${f.id}"><span class="c-main"><b>${esc(f.v.nome)}</b><small>previste ${fmtOre(x.budget)}${x.extra ? ` (di cui ${fmtOre(x.extra)} da varianti)` : ''} · svolte ${fmtOre(x.eff)} · ${x.senzaStima ? '<span class="pos">stimare residue</span>' : 'residue ' + fmtOre(x.res)}</small></span><span class="c-side"><b class="${x.scost > 0.005 ? 'pos' : x.scost < -0.005 ? 'neg' : ''}">${x.scost > 0.005 ? '+' : ''}${fmtOre(x.scost)}</b><small>a fine fase</small></span></a>`; }).join('');
+    const ore = e.ore.sort((a, b) => (b.v.data || '').localeCompare(a.v.data || '') || b.c - a.c);
+    return `<div class="btns"><button class="btn solid" data-nuovo="ore" data-rif="${id}">+ Registra ore</button><button class="btn quiet" data-nuovo="fase" data-rif="${id}">+ Fase</button></div>
+     <h2 class="sec">Budget per fase</h2>${fasi.length ? `<div class="cards">${righe}</div>` : '<p class="empty">Nessuna fase. Aggiungi le fasi con le ore previste: servono per il budget.</p>'}
+     <p class="hint">Totale: previste ${fmtOre(e.budget)} · svolte ${fmtOre(e.oreEff)} · residue ${fmtOre(e.oreRes)} · costo lavoro svolto ${eur(e.lavSvolto) || '€ 0'}</p>
+     <h2 class="sec">Ore registrate</h2>${lista(ore.slice(0, 80), 'Nessuna ora registrata.')}${ore.length > 80 ? `<p class="hint">Mostrate le ultime 80 righe di ${ore.length}.</p>` : ''}`;
+  }
+  if (tab === 'doc') {
+    const fatt = e.fatt.sort((a, b) => (b.v.data || '').localeCompare(a.v.data || '')), costi = e.costi.sort((a, b) => (b.v.data || '').localeCompare(a.v.data || '')), mov = e.mov.sort((a, b) => (b.v.data || '').localeCompare(a.v.data || ''));
+    return `<h2 class="sec">Fatture</h2><div class="btns" style="margin-top:0"><button class="btn quiet small" data-nuovo="fattura" data-rif="${id}">+ Fattura</button></div>${lista(fatt, 'Nessuna fattura.')}
+     <h2 class="sec">Costi esterni</h2><div class="btns" style="margin-top:0"><button class="btn quiet small" data-nuovo="costo" data-rif="${id}">+ Costo</button></div>${lista(costi, 'Nessun costo.')}
+     <h2 class="sec">Incassi e pagamenti</h2><div class="btns" style="margin-top:0"><button class="btn quiet small" data-nuovo="movimento" data-rif="${id}">+ Movimento</button></div>${lista(mov, 'Nessun movimento.')}
+     <p class="hint">Importi reali di banca, uno per pagamento. I totali delle fatture vengono dai documenti: nessun calcolo fiscale.</p>`;
+  }
+  return null;
+}
+function vSchedaEco(r) {
+  const v = r.v, c = get(v.rif), e = c ? eco(c) : null;
+  let h = c ? `<a class="li link" href="#/s/${c.id}"><div class="li-l">Commessa ${esc(titoloScheda(c))}</div><div class="li-r">›</div></a>` : '';
+  const R_ = (l, x) => riga(l, x);
+  if (r.t === 'decisione') {
+    const ef = efficace(r), ore = e ? e.ore.filter(o => o.v.decisione === r.id) : [], costi = e ? e.costi.filter(x => x.v.decisione === r.id) : [];
+    const oreReg = ore.reduce((s, o) => s + oreDi(o), 0), costoReg = ore.reduce((s, o) => s + costoOreDi(o), 0);
+    h += `<div class="result" style="margin-top:12px"><small>${ef ? 'Confermata: è nel compenso e nel budget' : r.v.stato === 'Confermata' ? 'Conferma incompleta: mancano data o evidenza' : r.v.stato === 'Proposta' ? 'Proposta: non è ancora nel compenso' : esc(r.v.stato)}</small><div class="big">${n0(v.extra) ? '+' + eur(v.extra) : '€ 0'}</div><small>${fmtOre(n0(v.ore))} stimate · ${n0(v.giorni)} giorni · costi ${eur(n0(v.costi)) || '€ 0'}</small></div>`;
+    if (!ef) h += `<div class="btns"><button class="btn solid" data-act="conferma">Registra la conferma del cliente</button></div>`;
+    h += `<div class="list">${R_('Data richiesta', dataIt(v.data))}${R_('Fonte', esc(v.fonte))}${R_('Soggetti', esc(v.soggetti))}${R_('Fase', esc(v.fase))}${R_('Data conferma', dataIt(v.dataConf))}${R_('Evidenza', esc(v.evidenza))}${R_('Chi deve agire', esc(v.resp))}${R_('Entro', v.scadAzione ? `<span class="${v.esito === 'Aperta' && v.scadAzione < oggi() ? 'pos' : ''}">${dataIt(v.scadAzione)}</span>` : '')}${R_('Esito', esc(v.esito))}${R_('Sostituisce', v.precedente && get(v.precedente) ? `<a href="#/s/${v.precedente}">${esc(titoloScheda(get(v.precedente)))}</a>` : '')}</div>`;
+    if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
+    h += `<h2 class="sec">Lavoro generato</h2><div class="list">${riga('Attività registrate', String(ore.length))}${riga('Ore registrate', fmtOre(oreReg) + (n0(v.ore) ? ` <small class="muted">su ${fmtOre(n0(v.ore))} stimate</small>` : ''))}${riga('Costo del lavoro', eur(costoReg) || '€ 0')}${riga('Costi esterni collegati', eur(costi.reduce((s, x) => s + n0(x.v.netto), 0)) || '€ 0')}</div>`;
+    h += `<div class="btns"><button class="btn quiet small" data-nuovo="ore" data-rif="${v.rif}" data-decisione="${r.id}" data-fase="${esc(v.fase || '')}">+ Ore su questa variante</button></div>`;
+    if (e) {
+      // confronto come nel foglio «Esempio variante» dell'Excel
+      const std = e.std, iniz = { comp: e.compBase, ore: e.oreBase, lav: e.oreBase * std, cost: e.costiBase };
+      const con = { comp: e.compenso, ore: e.oreFinire, lav: e.lavFinire, cost: e.costiFinire };
+      const senza = { comp: e.compenso - (ef ? n0(v.extra) : 0), ore: e.oreFinire, lav: e.lavFinire, cost: e.costiFinire };
+      const m = x => x.comp - x.lav - x.cost, rend = x => x.ore ? (x.comp - x.cost) / x.ore : null;
+      const row = (l, f, cls = '') => `<tr class="${cls}"><td>${l}</td><td>${f(iniz)}</td><td>${f(con)}</td><td>${f(senza)}</td></tr>`;
+      h += `<h2 class="sec">Effetto sul risultato della commessa</h2><div class="tw"><table class="t tsm"><thead><tr><th></th><th>Incarico iniziale</th><th>Con le varianti confermate</th><th>Stesso lavoro senza questa variante</th></tr></thead><tbody>
+        ${row('Compenso', x => eur(x.comp) || '€ 0')}${row('Ore', x => fmtOre(x.ore))}${row('Costo lavoro', x => eur(x.lav) || '€ 0')}${row('Costi esterni', x => eur(x.cost) || '€ 0')}
+        ${row('Margine', x => eur(m(x)) || '€ 0', 'tot')}${row('Rendimento', x => rend(x) == null ? 'n.a.' : eur(rend(x)) + '/h')}</tbody></table></div>
+        <p class="hint">${ef ? `Grazie alla conferma il margine è più alto di ${eur(n0(v.extra))} rispetto allo stesso lavoro senza integrazione.` : 'Finché la variante non è confermata, il lavoro svolto pesa sui costi ma il compenso non cambia.'}</p>`;
+    }
+  }
+  if (r.t === 'ore') { const d = v.decisione && get(v.decisione); h += `<div class="result" style="margin-top:12px"><small>${dataBreve(v.data)} · ${dataIt(v.data)}</small><div class="big">${fmtOre(oreDi(r))}</div><small>${n0(v.minuti)} minuti · costo ${eur(costoOreDi(r)) || '€ 0'}</small></div><div class="list">${riga('Fase', esc(v.fase))}${riga('Attività', esc(v.attivita))}${riga('Descrizione', esc(v.descrizione))}${riga('Operatore', esc(v.operatore))}${riga('Costo orario storico', eur(v.costoH) + '/h')}${riga('Variante', d ? `<a href="#/s/${d.id}">${esc(titoloScheda(d))}</a>${efficace(d) ? '' : ' <span class="pos">· da confermare</span>'}` : '')}</div>`; }
+  if (r.t === 'fase' && e) { const x = ecoFase(r, e); h += `<div class="list">${riga('Ore previste base', fmtOre(x.base))}${riga('Ore da varianti confermate', fmtOre(x.extra))}${riga('Budget aggiornato', fmtOre(x.budget))}${riga('Ore svolte', fmtOre(x.eff))}${riga('Ore residue stimate', x.senzaStima ? '<span class="pos">da stimare</span>' : fmtOre(x.res))}${riga('Totale a fine fase', fmtOre(x.finire))}${riga('Scostamento', `<span class="${x.scost > 0.005 ? 'pos' : ''}">${x.scost > 0 ? '+' : ''}${fmtOre(x.scost)}</span>`)}</div><div class="btns"><button class="btn solid" data-act="residue">Aggiorna ore residue</button><button class="btn quiet" data-nuovo="ore" data-rif="${v.rif}" data-fase="${esc(v.nome)}">+ Ore su questa fase</button></div>`; if (v.note) h += `<div class="nota">${esc(v.note)}</div>`; }
+  if (r.t === 'costo' || r.t === 'fattura') {
+    const isF = r.t === 'fattura', res = isF ? residuoFattura(r) : residuoCosto(r), mov = vivi('movimento').filter(m => m.v.doc === r.id);
+    h += `<div class="result" style="margin-top:12px"><small>${isF ? 'Da incassare' : 'Da pagare'}</small><div class="big ${res > 0.005 && v.scadenza && v.scadenza < oggi() ? 'pos' : ''}">${eur(Math.max(0, res)) || '€ 0'}</div><small>totale documento ${eur(v.totale) || '€ 0'}${v.scadenza ? ' · scadenza ' + dataIt(v.scadenza) : ''}</small></div>`;
+    if (res > 0.005) h += `<div class="btns"><button class="btn solid" data-act="${isF ? 'incasso' : 'pagamento'}">${isF ? 'Registra incasso' : 'Registra pagamento'}</button></div>`;
+    h += `<div class="list">${isF ? riga('Numero', esc(v.numero)) : ''}${riga(isF ? 'Data emissione' : 'Data', dataIt(v.data))}${riga('Descrizione', esc(v.descrizione))}${!isF ? riga('Fase', esc(v.fase)) : ''}${riga(isF ? 'Compenso netto' : 'Costo netto', eur(v.netto))}${!isF && v.decisione && get(v.decisione) ? riga('Variante', `<a href="#/s/${v.decisione}">${esc(titoloScheda(get(v.decisione)))}</a>`) : ''}${riga('Documento', v.documento ? (/^https?:\/\//.test(v.documento) ? `<a href="${esc(v.documento)}" target="_blank" rel="noopener">Apri</a>` : `<button class="linkbtn" data-copia="${esc(v.documento)}">${esc(v.documento)}</button>`) : '')}</div>`;
+    h += `<h2 class="sec">${isF ? 'Incassi' : 'Pagamenti'}</h2>${lista(mov, 'Nessuno.')}`;
+  }
+  if (r.t === 'movimento') { const d = get(v.doc); h += `<div class="result" style="margin-top:12px"><small>${esc(v.tipo)} · ${dataIt(v.data)}</small><div class="big">${eur(v.importo)}</div></div><div class="list">${riga('Documento', d ? `<a href="#/s/${d.id}">${esc(titoloScheda(d))}</a>` : '<span class="pos">non collegato</span>')}${riga('Causale', esc(v.causale))}</div>`; }
+  return h;
+}
+function avvisiStudio() {
+  const out = [];
+  for (const c of vivi('commessa').filter(c => c.v.stato !== 'Chiusa')) { const e = eco(c); const imp = e.avvisi.filter(a => a[0] === 'err' || /da confermare|in scadenza|residue/.test(a[1])); if (imp.length) out.push([c, imp]); }
+  return out;
+}
 
 </script>
 </body>
