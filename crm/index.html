@@ -356,6 +356,12 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
 .card.sel{display:flex;gap:12px;align-items:center;cursor:pointer}
 .card.sel input{width:20px;height:20px;flex:none;accent-color:var(--gold,#8a7a50)}
 .timbra select{min-width:150px}
+/* 2.3 chiamate e mail */
+.canale{flex:none;width:44px;height:44px;margin-right:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);color:var(--muted)}
+.canale small{font-size:13px;line-height:1}
+.canale.in{color:var(--gold,#8a7a50);border-color:currentColor}
+.ctab i.n{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--gold,#8a7a50);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.quick .q-wide{grid-column:1/-1}
 
 </style>
 </head>
@@ -382,7 +388,7 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
      ogni dispositivo scrive solo il proprio file (crm-<email>-<dispositivo>.json) e legge quelli degli altri,
      così due persone non si cancellano mai a vicenda le modifiche. Per ogni scheda vale la versione più recente.
    - Le eliminazioni sono "segnate" (non cancellate) e si propagano a tutti. */
-const APP_VERSION = '2.2 operatività · 03/12/2026';
+const APP_VERSION = '2.3 chiamate e mail · 03/12/2026';
 const CONFIG = {
   CLIENT_ID: '928829848704-58or7nc56lbmsmt2qhp8rblqfb302ihh.apps.googleusercontent.com',
   FOLDER_ID: '1om2EMMou_TlzvHtceYQoUyQWqKr0kskg', // cartella "CRM Purarchitettura - Dati" sul Drive dello studio
@@ -625,6 +631,7 @@ function titoloScheda(r) {
   if (r.t === 'fase') return r.v.nome || 'Fase';
   if (r.t === 'costo') return r.v.descrizione || 'Costo';
   if (r.t === 'fattura') return ['Fattura', r.v.numero].filter(Boolean).join(' ') + (r.v.descrizione ? ' · ' + r.v.descrizione : '');
+  if (r.t === 'comunicazione') return [r.v.canale, r.v.oggetto].filter(Boolean).join(': ') || 'Chiamata / mail';
   if (r.t === 'presenza') return `Presenza ${r.v.collaboratore || ''} ${dataIt(r.v.data)}`.trim();
   if (r.t === 'pratica') return [r.v.tipologia || 'Pratica', r.v.ente, r.v.protocollo && 'prot. ' + r.v.protocollo].filter(Boolean).join(' · ');
   if (r.t === 'movimento') return `${r.v.tipo || 'Movimento'} ${eur(r.v.importo)}`;
@@ -839,7 +846,7 @@ const ICO = {
   piu: '<path d="M12 5v14M5 12h14"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
-const NAV = [['oggi', 'Oggi'], ['contatti', 'Contatti'], ['richieste', 'Richieste'], ['commesse', 'Commesse'], ['altro', 'Altro']];
+const NAV = [['oggi', 'Oggi'], ['commesse', 'Commesse'], ['contatti', 'Contatti'], ['richieste', 'Richieste'], ['altro', 'Altro']];
 const F = { q: '', tipoC: '', statoR: 'aperte', statoC: 'Attiva', cq: '', mostraFatte: false };
 
 const Ui = {
@@ -866,7 +873,7 @@ window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); }
 
 function render(soft) {
   const { v, id } = route();
-  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', presenza: 'altro' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste'].includes(v) ? 'altro' : v === 'sposta' ? 'commesse' : v;
+  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', presenza: 'altro', comunicazione: 'contatti' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste'].includes(v) ? 'altro' : v === 'sposta' ? 'commesse' : v;
   $('#bnav').innerHTML = NAV.map(([k, l]) => `<button type="button" data-go="${k}" class="${k === navOn ? 'on' : ''}"${k === navOn ? ' aria-current="page"' : ''}>${svg(k)}<span>${l}</span>${k === 'oggi' && nRitardo() ? `<i>${nRitardo()}</i>` : ''}</button>`).join('');
   const y = window.scrollY;
   const views = { sposta: vSposta, oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita, presenze: vPresenze, task: vTask, pannello: vPannello, liste: vListe };
@@ -890,6 +897,7 @@ const TIPI_ECO = ['decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento'];
 function card(r) {
   if (TIPI_ECO.includes(r.t)) return cardEco(r);
   if (r.t === 'presenza' || r.t === 'pratica') return cardStudio(r);
+  if (r.t === 'comunicazione') return cardCom(r);
   const v = r.v;
   if (r.t === 'contatto') return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(nomeContatto(r))}</b><small>${[v.tipo, v.ragione && (v.cognome || v.nome) ? v.ragione : '', v.comune].filter(Boolean).map(esc).join(' · ')}</small></span>${v.tel ? `<span class="c-side small">${esc(v.tel)}</span>` : ''}</a>`;
   if (r.t === 'richiesta') { const cl = get(v.cliente); const fu = v.followup && APERTE.includes(v.stato) ? `<span class="${v.followup <= oggi() ? 'pos' : ''}">richiamare ${dataBreve(v.followup)}</span>` : ''; return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', v.intervento ? esc(v.intervento) : '', fu].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, clsStato(v.stato))}${COMP() && v.importo !== '' && v.importo != null ? `<small>${eur(v.importo)}</small>` : ''}</span></a>`; }
@@ -913,9 +921,10 @@ function vOggi(el) {
   if (vuoto) h += `<div class="notice"><b>Benvenuto nel CRM dello studio</b><p>Inizia aggiungendo un contatto o una richiesta. I dati restano su questo dispositivo anche senza rete e, dopo l'accesso con Google, si condividono con lo studio.</p>${!Auth.valid() ? '<div class="btns"><button class="btn solid" data-act="accedi">Accedi con Google</button></div>' : ''}</div>`;
   h += boxMioNome();
   if (lsGet('timbraOggi', true)) h += timbraHtml();
-  h += `<div class="quick q4"><button class="btn solid" data-nuovo="ore">+ Ore</button><button class="btn gold" data-nuovo="attivita">+ Attività</button><button class="btn gold" data-nuovo="contatto">+ Contatto</button><button class="btn gold" data-nuovo="richiesta">+ Richiesta</button></div>`;
+  h += `<div class="quick q4"><button class="btn solid" data-nuovo="ore">+ Ore</button><button class="btn gold" data-nuovo="attivita">+ Attività</button><button class="btn gold" data-nuovo="contatto">+ Contatto</button><button class="btn gold" data-nuovo="richiesta">+ Richiesta</button><button class="btn gold q-wide" data-nuovo="comunicazione">+ Chiamata o mail ricevuta</button></div>`;
   const avv = avvisiStudio();
   if (avv.length) h += `<h2 class="sec pos">Da controllare nelle commesse</h2><div class="cards">${avv.map(([c, l]) => `<a class="card" href="#/s/${c.id}"><span class="c-main"><b>${esc(titoloScheda(c))}</b><small>${l.map(a => `<span class="${a[0] === 'err' ? 'pos' : ''}">${esc(a[1])}</span>`).join(' · ')}</small></span><span class="c-side">›</span></a>`).join('')}</div>`;
+  { const rc = daRichiamareTutte(); if (rc.length) h += `<h2 class="sec${rc.some(c => c.v.dataRichiamo && c.v.dataRichiamo <= oggi()) ? ' pos' : ''}">Da richiamare / rispondere</h2><div class="cards">${rc.slice(0, 6).map(cardCom).join('')}</div>${rc.length > 6 ? `<div class="btns"><button class="btn quiet small" data-act="vediRichiami">Vedi tutte (${rc.length})</button></div>` : ''}`; }
   const prat = avvisiPratiche(); if (prat.length) h += `<h2 class="sec pos">Pratiche in scadenza</h2>${lista(prat, '')}`;
   if (rit.length) h += `<h2 class="sec pos">In ritardo (${rit.length})</h2><div class="alist">${rit.map(rigaAttivita).join('')}</div>`;
   h += `<h2 class="sec">Oggi</h2>${og.length ? `<div class="alist">${og.map(rigaAttivita).join('')}</div>` : '<p class="empty">Niente in programma per oggi.</p>'}`;
@@ -936,11 +945,12 @@ function vAttivita(el) {
 
 /* Contatti */
 function vContatti(el) {
+  if (F.contTab === 'com') return vComunicazioni(el);
   const q = norm(F.q).trim();
   const tutti = vivi('contatto');
   const arr = tutti.filter(c => (!F.tipoC || c.v.tipo === F.tipoC) && (!q || norm(Object.values(c.v).join(' ')).includes(q))).sort((a, b) => norm(nomeContatto(a)).localeCompare(norm(nomeContatto(b))));
   const tipi = [...new Set(tutti.map(c => c.v.tipo).filter(Boolean))];
-  el.innerHTML = head('Contatti', `${tutti.length} in rubrica`) +
+  el.innerHTML = head('Contatti', `${tutti.length} in rubrica`) + tabsContatti() +
     `<div class="searchbar"><input type="search" id="q" placeholder="Cerca nome, telefono, comune…" value="${esc(F.q)}" autocomplete="off"></div>` +
     (tipi.length > 1 ? `<div class="chips"><button class="chip${!F.tipoC ? ' on' : ''}" data-f="tipoC" data-val="">Tutti</button>${tipi.map(t => `<button class="chip${F.tipoC === t ? ' on' : ''}" data-f="tipoC" data-val="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : '') +
     lista(arr, tutti.length ? 'Nessun contatto trovato.' : 'Nessun contatto. Tocca + per aggiungere il primo.') + fab('contatto');
@@ -982,7 +992,7 @@ function vCommesse(el) {
 function vCerca(el) {
   const q = norm(F.cq).trim();
   const ris = q.length < 2 ? [] : [...R.values()].filter(r => !r.del && norm(Object.values(r.v).join(' ') + ' ' + titoloScheda(r)).includes(q)).slice(0, 60);
-  const gruppi = ['contatto', 'richiesta', 'commessa', 'attivita', 'pratica', 'decisione'].map(t => [t, ris.filter(r => r.t === t)]).filter(g => g[1].length);
+  const gruppi = ['contatto', 'comunicazione', 'richiesta', 'commessa', 'attivita', 'pratica', 'decisione'].map(t => [t, ris.filter(r => r.t === t)]).filter(g => g[1].length);
   el.innerHTML = head('Cerca', '', 'Indietro') + `<div class="searchbar"><input type="search" id="cq" placeholder="Nome, commessa, indirizzo, nota…" value="${esc(F.cq)}" autocomplete="off" autofocus></div>` +
     (q.length < 2 ? '<p class="empty">Scrivi almeno due lettere: cerca in contatti, richieste, commesse e attività.</p>' : gruppi.length ? gruppi.map(([t, l]) => `<h2 class="sec">${TIPI[t].plur}</h2>${t === 'attivita' ? `<div class="alist">${l.map(rigaAttivita).join('')}</div>` : lista(l, '')}`).join('') : '<p class="empty">Nessun risultato.</p>');
   liveSearch('cq', 'cq', vCerca, el); setTimeout(() => $('#cq')?.focus(), 50);
@@ -1003,6 +1013,7 @@ function vScheda(el, id) {
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
     const rich = figli(id, 'richiesta'), comm = figli(id, 'commessa'), att = attivitaDi(id).filter(a => !a.v.fatto).sort(ordAtt);
     h += `<h2 class="sec">Attività da fare</h2>${att.length ? `<div class="alist">${att.map(rigaAttivita).join('')}</div>` : '<p class="empty">Nessuna.</p>'}<div class="btns"><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}">+ Attività</button></div>`;
+    h += sezioneCom(id, `data-cliente="${id}"`);
     h += `<h2 class="sec">Richieste</h2>${lista(rich, 'Nessuna.')}<div class="btns"><button class="btn quiet small" data-nuovo="richiesta" data-cliente="${id}">+ Richiesta</button></div>`;
     h += `<h2 class="sec">Commesse</h2>${lista(comm, 'Nessuna.')}<div class="btns"><button class="btn quiet small" data-nuovo="commessa" data-cliente="${id}">+ Commessa</button></div>`;
   }
@@ -1014,6 +1025,7 @@ function vScheda(el, id) {
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
     const att = figli(id, 'attivita').sort(ordAtt);
     h += `<h2 class="sec">Attività</h2>${att.length ? `<div class="alist">${att.map(rigaAttivita).join('')}</div>` : '<p class="empty">Nessuna.</p>'}<div class="btns"><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}">+ Attività</button><button class="btn quiet small" data-act="richiama">Ricontatta fra 7 giorni</button></div>`;
+    h += sezioneCom(id, `data-rif="${id}"${v.cliente ? ` data-cliente="${v.cliente}"` : ''}`);
   }
   if (r.t === 'commessa') {
     const e = eco(r); h += tabsCommessa(r, e);
@@ -1032,6 +1044,7 @@ function vScheda(el, id) {
     const att = figli(id, 'attivita').sort(ordAtt), aperte = att.filter(a => !a.v.fatto), fatte = att.filter(a => a.v.fatto);
     h += `<h2 class="sec">Attività e scadenze</h2>${aperte.length ? `<div class="alist">${aperte.map(rigaAttivita).join('')}</div>` : '<p class="empty">Nessuna da fare.</p>'}<div class="btns"><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}">+ Attività</button><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}" data-tipo="Scadenza">+ Scadenza</button></div>`;
     if (fatte.length) h += `<details class="box"><summary>Fatte (${fatte.length})</summary><div class="alist">${fatte.map(rigaAttivita).join('')}</div></details>`;
+    h += sezioneCom(id, `data-rif="${id}"${v.cliente ? ` data-cliente="${v.cliente}"` : ''}`);
   }
   if (r.t === 'attivita') {
     const p = get(v.rif);
@@ -1041,6 +1054,7 @@ function vScheda(el, id) {
   }
   if (TIPI_ECO.includes(r.t)) h += vSchedaEco(r);
   if (r.t === 'presenza' || r.t === 'pratica') h += vSchedaStudio(r);
+  if (r.t === 'comunicazione') h += vSchedaCom(r);
   h += `<div class="btns"><button class="btn gold" data-modifica="${id}">Modifica</button><button class="btn quiet" data-act="elimina">Elimina</button></div>`;
   h += `<p class="foot">Creata da ${esc(breveEmail(r.cby))} il ${new Date(r.c).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}${r.u !== r.c ? ` · modificata da ${esc(breveEmail(r.by))} il ${new Date(r.u).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</p>`;
   el.innerHTML = h;
@@ -1070,7 +1084,7 @@ function vAltro(el) {
    <div class="btns"><button class="btn solid small" data-act="salvaImpost">Salva valori</button></div>
    <h2 class="sec">Esempio</h2><p class="hint">L'esempio DEMO dell'Excel (variante «spostamento cucina») con dati inventati, per vedere come funziona. Si rimuove con un tocco.</p>
    <div class="btns">${vivi('commessa').some(c => c.v.demo) ? '<button class="btn quiet small" data-act="vediDemo">Apri l\'esempio</button><button class="btn quiet small" data-act="rimuoviDemo">Rimuovi esempio DEMO</button>' : '<button class="btn quiet small" data-act="caricaDemo">Carica esempio DEMO</button>'}</div>`;
-  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento', 'pratica', 'presenza'].filter(t => COMP() || !TIPI_COMP.includes(t)).map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
+  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento', 'pratica', 'presenza', 'comunicazione'].filter(t => COMP() || !TIPI_COMP.includes(t)).map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
    <div class="btns"><button class="btn quiet small" data-act="backup">Scarica backup completo</button><button class="btn quiet small" data-act="ripristina">Carica backup</button></div>
    <p class="hint">Il backup unisce: aggiunge le schede che mancano e aggiorna solo quelle più vecchie, senza cancellare nulla. Con «Carica backup» si carica anche il file di importazione preparato dall'Excel di gestione: le commesse con lo stesso nome vengono riconosciute e non duplicate.</p>`;
   h += `<h2 class="sec">Come funziona</h2><div class="nota small">Ogni modifica si salva subito su questo dispositivo, anche senza rete. Con la rete il CRM si allinea con l'archivio riservato dello studio su Google Drive: ogni dispositivo scrive solo il proprio file, quindi nessuno sovrascrive il lavoro degli altri. Se due persone cambiano la stessa scheda, resta la modifica più recente. Accede solo chi ha accesso alla cartella del CRM su Drive.</div>
@@ -1127,6 +1141,7 @@ function formScheda(t, id, preset = {}) {
     if (mancano.length) { toast('Compila: ' + mancano.map(f => f.l).join(', ')); form.elements[mancano[0].k]?.focus(); return; }
     Object.assign(nv, preset._extra || {});
     if (!id && t === 'decisione') nv.num = prossimoNum(nv.rif, 'decisione', 'D');
+    if (t === 'comunicazione') { if (nv.fatta && !(r && r.v.fattaIl)) nv.fattaIl = oggi(); if (!nv.fatta) nv.fattaIl = ''; if (nv.fatta && !nv.richiamare) nv.richiamare = true; }
     if (t === 'attivita') { if (r && !!nv.fatto !== !!r.v.fatto) nv.stato = nv.fatto ? 'Completato' : (nv.stato === 'Completato' ? 'In Corso' : nv.stato); else if (nv.stato === 'Completato') nv.fatto = true; else if (nv.fatto) nv.stato = 'Completato'; if (nv.fatto && !nv.fattoIl) nv.fattoIl = r?.v.fattoIl || oggi(); if (nv.stato === 'Completato' && !nv.fine) nv.fine = oggi(); }
     if ((TIPI_ECO.includes(t) || t === 'pratica') && nv.rif) lsSet('ultimaComm', nv.rif);
     const saved = await salvaScheda(t, id, nv);
@@ -1159,7 +1174,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.ctab) { F.ctab = t.dataset.ctab; render(true); return; }
   if (t.dataset.back !== undefined) { history.length > 1 ? history.back() : vai('oggi'); return; }
   if (t.dataset.go) { vai(t.dataset.go); return; }
-  if (t.dataset.nuovo) { const preset = {}; for (const k of ['rif', 'cliente', 'tipo', 'decisione', 'fase']) if (t.dataset[k]) preset[k] = t.dataset[k]; if (route().v === 's') preset._resta = true; formScheda(t.dataset.nuovo, null, preset); return; }
+  if (t.dataset.nuovo) { const preset = {}; for (const k of ['rif', 'cliente', 'tipo', 'decisione', 'fase']) if (t.dataset[k]) preset[k] = t.dataset[k]; if (t.dataset.nuovo === 'comunicazione' && preset.tipo) { preset.canale = preset.tipo; delete preset.tipo; } if (route().v === 's') preset._resta = true; formScheda(t.dataset.nuovo, null, preset); return; }
   if (t.dataset.modifica) { const r = get(t.dataset.modifica); formScheda(r.t, r.id); return; }
   if (t.dataset.fatto) { e.preventDefault(); const r = get(t.dataset.fatto); const s = await salvaScheda('attivita', r.id, { fatto: !r.v.fatto, fattoIl: !r.v.fatto ? oggi() : '', ...(r.v.stato ? { stato: !r.v.fatto ? 'Completato' : 'In Corso' } : {}), ...(!r.v.fatto && r.v.stato && !r.v.fine ? { fine: oggi() } : {}) }); if (s.v.calEv) Cal.segna(s.id); toast(s.v.fatto ? 'Fatta ✓' : 'Di nuovo da fare'); render(true); return; }
   if (t.dataset.f) { F[t.dataset.f] = t.dataset.f === 'mostraFatte' ? !!t.dataset.val : t.dataset.val; render(true); return; }
@@ -1185,6 +1200,9 @@ document.addEventListener('click', async e => {
     case 'salvaImpost': { const v = { std: toNum($('#s_std').value), obiettivo: toNum($('#s_obiettivo').value), preavviso: toNum($('#s_preavviso').value) }; if ([v.std, v.obiettivo, v.preavviso].some(x => x === '')) { toast('Inserisci tutti e tre i valori'); break; } await salvaImpost(v); toast('Valori salvati per tutto lo studio'); render(true); } break;
     case 'caricaDemo': { const c = await caricaDemo(); if (c) { F.ctab = 'eco'; toast('Esempio DEMO caricato'); vai('s/' + c.id); } } break;
     case 'vediDemo': { const c = vivi('commessa').find(c => c.v.demo); if (c) { F.ctab = 'eco'; vai('s/' + c.id); } } break;
+    case 'contTab': F.contTab = t.dataset.val; render(true); break;
+    case 'vediRichiami': F.contTab = 'com'; F.fCom = 'richiamare'; vai('contatti'); break;
+    case 'comFatta': await salvaScheda('comunicazione', t.dataset.id, { fatta: true, fattaIl: oggi() }); toast('Segnata come fatta'); render(true); break;
     case 'daCartella': dlgDaCartella(); break;
     case 'spTutte': document.querySelectorAll('.spChk').forEach(x => x.checked = true); break;
     case 'spEsegui': await eseguiSposta(); break;
@@ -1806,6 +1824,62 @@ function boxMioNome() {
   return `<div class="timbra"><div><small>Questo dispositivo</small><b>Chi sei? Serve per timbrature, ore e task.</b></div><div class="btns"><select id="mnSel"><option value="">— scegli —</option>${liste().collaboratori.map(c => `<option${c === mioNome() ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="btn solid small" data-act="mnSalva">Salva</button><button class="btn quiet small" data-act="mnNo">Non ora</button></div></div>`;
 }
 function avvisiVis(l) { return COMP() ? l : l.filter(a => !/compenso|crediti|pagamenti|movimenti|maturato/i.test(a[1])); }
+
+/* ---------- 2.3 registro chiamate e mail (in Contatti) ---------- */
+TIPI.comunicazione = { nome: 'Chiamata / mail', plur: 'Chiamate e mail' };
+LISTE.canale = ['Telefonata ricevuta', 'Telefonata effettuata', 'Email ricevuta', 'Email inviata', 'PEC ricevuta', 'PEC inviata', 'WhatsApp / SMS ricevuto', 'WhatsApp / SMS inviato', 'Di persona'];
+const ENTRATA = c => /ricevut/.test(c.v.canale || '');
+const daRichiamare = c => !!c.v.richiamare && !c.v.fatta;
+CAMPI.comunicazione = [
+  { k: 'canale', l: 'Tipo', type: 'select', opts: LISTE.canale, def: 'Telefonata ricevuta', req: true },
+  { k: 'data', l: 'Data', type: 'date', def: () => oggi(), req: true },
+  { k: 'ora', l: 'Ora', type: 'time', def: () => oraAdesso() },
+  { k: 'cliente', l: 'Contatto', type: 'picker', tipi: ['contatto'], wide: true, hint: 'se non è in rubrica scrivi il nome: il contatto viene creato' },
+  { k: 'recapito', l: 'Numero o indirizzo email usato', type: 'text', wide: true },
+  { k: 'rif', l: 'Commessa o richiesta', type: 'picker', tipi: ['commessa', 'richiesta'], wide: true },
+  { k: 'oggetto', l: 'Oggetto', type: 'text', wide: true, req: true, ph: 'es. chiede tempi per la pratica' },
+  { k: 'sintesi', l: 'Cosa è stato detto / contenuto', type: 'textarea', wide: true },
+  { k: 'operatore', l: 'Gestita da', type: 'text', list: 'collaboratori', def: () => mioNome() },
+  { k: 'richiamare', l: 'Da richiamare / a cui rispondere', type: 'check' },
+  { k: 'dataRichiamo', l: 'Entro il', type: 'date' },
+  { k: 'chiRichiama', l: 'Chi se ne occupa', type: 'text', list: 'collaboratori', def: () => mioNome() },
+  { k: 'fatta', l: 'Fatto: richiamato / risposto', type: 'check' }
+];
+const ICO_CAN = c => /^Telefonata/.test(c) ? 'Tel' : /^Email/.test(c) ? 'Mail' : /^PEC/.test(c) ? 'PEC' : /^WhatsApp/.test(c) ? 'WA' : 'Pers';
+function cardCom(r) {
+  const v = r.v, cl = get(v.cliente), rf = v.rif && get(v.rif), rr = daRichiamare(r), late = rr && v.dataRichiamo && v.dataRichiamo < oggi();
+  return `<a class="card" href="#/s/${r.id}"><span class="canale ${ENTRATA(r) ? 'in' : 'out'}">${ICO_CAN(v.canale || '')}<small>${ENTRATA(r) ? '↓' : '↑'}</small></span><span class="c-main"><b>${esc(v.oggetto || v.canale)}</b><small>${[cl ? esc(nomeContatto(cl)) : esc(v.recapito || ''), dataBreve(v.data) + (v.ora ? ' ' + esc(v.ora) : ''), rf ? esc(titoloScheda(rf)) : '', v.operatore ? esc(v.operatore) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${rr ? `${pill('da richiamare', late ? 'err' : 'gold')}${v.dataRichiamo ? `<small class="${late ? 'pos' : ''}">entro ${dataBreve(v.dataRichiamo)}</small>` : ''}` : v.richiamare ? pill('fatto', 'ok') : ''}</span></a>`;
+}
+const ordCom = (a, b) => ((b.v.data || '') + (b.v.ora || '')).localeCompare((a.v.data || '') + (a.v.ora || ''));
+const comDi = id => vivi('comunicazione').filter(c => c.v.cliente === id || c.v.rif === id).sort(ordCom);
+const daRichiamareTutte = () => vivi('comunicazione').filter(daRichiamare).sort((a, b) => (a.v.dataRichiamo || '9').localeCompare(b.v.dataRichiamo || '9'));
+function tabsContatti() {
+  const n = daRichiamareTutte().length;
+  return `<div class="ctabs"><button class="ctab${(F.contTab || 'rubrica') === 'rubrica' ? ' on' : ''}" data-act="contTab" data-val="rubrica">Rubrica</button><button class="ctab${F.contTab === 'com' ? ' on' : ''}" data-act="contTab" data-val="com">Chiamate e mail${n ? ` <i class="n">${n}</i>` : ''}</button></div>`;
+}
+function vComunicazioni(el) {
+  const q = norm(F.qCom || '').trim(), f = F.fCom || 'tutte', tutte = vivi('comunicazione');
+  const filtri = { tutte: () => true, richiamare: daRichiamare, ricevute: ENTRATA, inviate: c => !ENTRATA(c) };
+  const testo = c => norm([c.v.oggetto, c.v.sintesi, c.v.recapito, c.v.canale, c.v.operatore, titoloScheda(get(c.v.cliente)), titoloScheda(get(c.v.rif))].join(' '));
+  const arr = tutte.filter(c => filtri[f](c) && (!q || testo(c).includes(q))).sort(f === 'richiamare' ? (a, b) => (a.v.dataRichiamo || '9').localeCompare(b.v.dataRichiamo || '9') : ordCom);
+  el.innerHTML = head('Contatti', 'Registro di chiamate, mail e messaggi') + tabsContatti() +
+    `<div class="btns"><button class="btn solid small" data-nuovo="comunicazione" data-tipo="Telefonata ricevuta">+ Telefonata ricevuta</button><button class="btn quiet small" data-nuovo="comunicazione" data-tipo="Email ricevuta">+ Email ricevuta</button><button class="btn quiet small" data-nuovo="comunicazione" data-tipo="Telefonata effettuata">+ Altro</button></div>` +
+    `<div class="searchbar"><input type="search" id="qCom" placeholder="Cerca oggetto, contatto, commessa…" value="${esc(F.qCom || '')}" autocomplete="off"></div>` +
+    `<div class="chips">${[['tutte', 'Tutte'], ['richiamare', `Da richiamare (${daRichiamareTutte().length})`], ['ricevute', 'Ricevute'], ['inviate', 'Fatte / inviate']].map(([k, l]) => `<button class="chip${f === k ? ' on' : ''}" data-f="fCom" data-val="${k}">${l}</button>`).join('')}</div>` +
+    (arr.length ? `<div class="cards">${arr.slice(0, 200).map(cardCom).join('')}</div>` : `<p class="empty">${tutte.length ? 'Nessuna voce trovata.' : 'Nessuna chiamata o mail registrata. Usa i tasti qui sopra.'}</p>`) + fab('comunicazione');
+  liveSearch('qCom', 'qCom', vComunicazioni, el);
+}
+function sezioneCom(id, preset) {
+  const l = comDi(id);
+  return `<h2 class="sec">Chiamate e mail</h2>${l.length ? `<div class="cards">${l.slice(0, 8).map(cardCom).join('')}</div>${l.length > 8 ? `<p class="hint">Altre ${l.length - 8} nel registro (Contatti → Chiamate e mail).</p>` : ''}` : '<p class="empty">Nessuna registrata.</p>'}<div class="btns"><button class="btn quiet small" data-nuovo="comunicazione" ${preset}>+ Chiamata o mail</button></div>`;
+}
+function vSchedaCom(r) {
+  const v = r.v, cl = get(v.cliente), rf = v.rif && get(v.rif), tel = (v.recapito || cl?.v.tel || '').replace(/[^\d+]/g, ''), mail = /@/.test(v.recapito || '') ? v.recapito : cl?.v.email;
+  let h = `<div class="list">${riga('Tipo', esc(v.canale))}${riga('Quando', dataIt(v.data) + (v.ora ? ' alle ' + esc(v.ora) : ''))}${riga('Contatto', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Recapito', esc(v.recapito))}${riga(rf ? TIPI[rf.t].nome : 'Commessa', rf ? `<a href="#/s/${rf.id}">${esc(titoloScheda(rf))}</a>` : '')}${riga('Gestita da', esc(v.operatore))}${v.richiamare ? riga('Richiamo', daRichiamare(r) ? `da fare${v.dataRichiamo ? ' entro ' + dataIt(v.dataRichiamo) : ''}${v.chiRichiama ? ' · ' + esc(v.chiRichiama) : ''}` : `fatto${v.fattaIl ? ' il ' + dataIt(v.fattaIl) : ''}`) : ''}</div>`;
+  if (v.sintesi) h += `<div class="nota">${esc(v.sintesi)}</div>`;
+  h += `<div class="acts4">${tel.length > 5 && /^\+?\d+$/.test(tel) ? `<a class="act" href="tel:${esc(tel)}">Chiama</a>` : ''}${mail ? `<a class="act" href="mailto:${esc(mail)}?subject=${encodeURIComponent('Re: ' + (v.oggetto || ''))}">Rispondi</a>` : ''}${daRichiamare(r) ? `<button class="act" data-act="comFatta" data-id="${r.id}">Segna fatto</button>` : ''}<button class="act" data-nuovo="comunicazione" data-tipo="Telefonata effettuata" ${v.cliente ? `data-cliente="${v.cliente}"` : ''} ${v.rif ? `data-rif="${v.rif}"` : ''}>Registra seguito</button></div>`;
+  return h;
+}
 
 </script>
 </body>
