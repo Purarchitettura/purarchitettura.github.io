@@ -352,6 +352,10 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
 .timbra small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .timbra b{font-weight:500}
 .timbra .btns{margin:0}
+/* 2.2 */
+.card.sel{display:flex;gap:12px;align-items:center;cursor:pointer}
+.card.sel input{width:20px;height:20px;flex:none;accent-color:var(--gold,#8a7a50)}
+.timbra select{min-width:150px}
 
 </style>
 </head>
@@ -378,7 +382,7 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
      ogni dispositivo scrive solo il proprio file (crm-<email>-<dispositivo>.json) e legge quelli degli altri,
      così due persone non si cancellano mai a vicenda le modifiche. Per ogni scheda vale la versione più recente.
    - Le eliminazioni sono "segnate" (non cancellate) e si propagano a tutti. */
-const APP_VERSION = '2.1 gestione studio · 02/12/2026';
+const APP_VERSION = '2.2 operatività · 03/12/2026';
 const CONFIG = {
   CLIENT_ID: '928829848704-58or7nc56lbmsmt2qhp8rblqfb302ihh.apps.googleusercontent.com',
   FOLDER_ID: '1om2EMMou_TlzvHtceYQoUyQWqKr0kskg', // cartella "CRM Purarchitettura - Dati" sul Drive dello studio
@@ -627,10 +631,10 @@ function titoloScheda(r) {
   return r.v.titolo || TIPI[r.t]?.nome || '';
 }
 function collegato(r) { const p = r.v.rif && get(r.v.rif); return p ? titoloScheda(p) : ''; }
-function figli(id, t) { return vivi(t).filter(r => r.v.rif === id || r.v.cliente === id); }
+function figli(id, t) { return vivi(t).filter(r => r.v.rif === id || r.v.cliente === id || r.v.clienteFinale === id); }
 function attivitaDi(id) {
   const ids = new Set([id]);
-  for (const r of [...R.values()]) if (!r.del && (r.t === 'richiesta' || r.t === 'commessa') && r.v.cliente === id) ids.add(r.id);
+  for (const r of [...R.values()]) if (!r.del && (r.t === 'richiesta' || r.t === 'commessa') && (r.v.cliente === id || r.v.clienteFinale === id)) ids.add(r.id);
   return vivi('attivita').filter(a => ids.has(a.v.rif));
 }
 function prossimoCodice() {
@@ -862,10 +866,10 @@ window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); }
 
 function render(soft) {
   const { v, id } = route();
-  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', presenza: 'altro' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste'].includes(v) ? 'altro' : v;
+  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', presenza: 'altro' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste'].includes(v) ? 'altro' : v === 'sposta' ? 'commesse' : v;
   $('#bnav').innerHTML = NAV.map(([k, l]) => `<button type="button" data-go="${k}" class="${k === navOn ? 'on' : ''}"${k === navOn ? ' aria-current="page"' : ''}>${svg(k)}<span>${l}</span>${k === 'oggi' && nRitardo() ? `<i>${nRitardo()}</i>` : ''}</button>`).join('');
   const y = window.scrollY;
-  const views = { oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita, presenze: vPresenze, task: vTask, pannello: vPannello, liste: vListe };
+  const views = { sposta: vSposta, oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita, presenze: vPresenze, task: vTask, pannello: vPannello, liste: vListe };
   (views[v] || vOggi)($('#app'), id);
   Ui.statoSync();
   if (soft) window.scrollTo(0, y);
@@ -888,8 +892,8 @@ function card(r) {
   if (r.t === 'presenza' || r.t === 'pratica') return cardStudio(r);
   const v = r.v;
   if (r.t === 'contatto') return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(nomeContatto(r))}</b><small>${[v.tipo, v.ragione && (v.cognome || v.nome) ? v.ragione : '', v.comune].filter(Boolean).map(esc).join(' · ')}</small></span>${v.tel ? `<span class="c-side small">${esc(v.tel)}</span>` : ''}</a>`;
-  if (r.t === 'richiesta') { const cl = get(v.cliente); const fu = v.followup && APERTE.includes(v.stato) ? `<span class="${v.followup <= oggi() ? 'pos' : ''}">richiamare ${dataBreve(v.followup)}</span>` : ''; return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', v.intervento ? esc(v.intervento) : '', fu].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, clsStato(v.stato))}${v.importo !== '' && v.importo != null ? `<small>${eur(v.importo)}</small>` : ''}</span></a>`; }
-  if (r.t === 'commessa') { const cl = get(v.cliente); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.codice ? v.codice + ' · ' : '')}${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', v.comune ? esc(v.comune) : '', v.resp ? esc(breveEmail(v.resp)) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato === 'Attiva' ? v.fase : v.stato, v.stato === 'Attiva' ? 'gold' : 'muted')}${v.fine && v.stato === 'Attiva' ? `<small class="${v.fine < oggi() ? 'pos' : ''}">fine ${dataIt(v.fine)}</small>` : ''}</span></a>`; }
+  if (r.t === 'richiesta') { const cl = get(v.cliente); const fu = v.followup && APERTE.includes(v.stato) ? `<span class="${v.followup <= oggi() ? 'pos' : ''}">richiamare ${dataBreve(v.followup)}</span>` : ''; return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', v.intervento ? esc(v.intervento) : '', fu].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, clsStato(v.stato))}${COMP() && v.importo !== '' && v.importo != null ? `<small>${eur(v.importo)}</small>` : ''}</span></a>`; }
+  if (r.t === 'commessa') { const cl = get(v.cliente), cf = v.clienteFinale && get(v.clienteFinale); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.codice ? v.codice + ' · ' : '')}${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', cf ? 'per ' + esc(nomeContatto(cf)) : '', v.comune ? esc(v.comune) : '', v.resp ? esc(breveEmail(v.resp)) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato === 'Attiva' ? v.fase : v.stato, v.stato === 'Attiva' ? 'gold' : 'muted')}${v.fine && v.stato === 'Attiva' ? `<small class="${v.fine < oggi() ? 'pos' : ''}">fine ${dataIt(v.fine)}</small>` : ''}</span></a>`; }
   return rigaAttivita(r);
 }
 const lista = (arr, vuoto) => arr.length ? `<div class="cards">${arr.map(card).join('')}</div>` : `<p class="empty">${vuoto}</p>`;
@@ -903,10 +907,11 @@ function vOggi(el) {
   const rich = vivi('richiesta').filter(r => APERTE.includes(r.v.stato) && r.v.followup && r.v.followup <= addGiorni(t, 3)).sort((a, b) => a.v.followup.localeCompare(b.v.followup));
   const daFare = vivi('richiesta').filter(r => r.v.stato === 'Preventivo da fare');
   const comm = vivi('commessa').filter(c => c.v.stato === 'Attiva' && c.v.fine && c.v.fine <= addGiorni(t, 30)).sort((a, b) => a.v.fine.localeCompare(b.v.fine));
-  const nome = Auth.user?.nome ? Auth.user.nome.split(' ')[0] : '';
+  const nome = mioNome();
   const vuoto = !R.size;
   let h = head('Oggi', `${GG[new Date().getDay()]} ${dataIt(t)}${nome ? ' · ' + esc(nome) : ''}`);
   if (vuoto) h += `<div class="notice"><b>Benvenuto nel CRM dello studio</b><p>Inizia aggiungendo un contatto o una richiesta. I dati restano su questo dispositivo anche senza rete e, dopo l'accesso con Google, si condividono con lo studio.</p>${!Auth.valid() ? '<div class="btns"><button class="btn solid" data-act="accedi">Accedi con Google</button></div>' : ''}</div>`;
+  h += boxMioNome();
   if (lsGet('timbraOggi', true)) h += timbraHtml();
   h += `<div class="quick q4"><button class="btn solid" data-nuovo="ore">+ Ore</button><button class="btn gold" data-nuovo="attivita">+ Attività</button><button class="btn gold" data-nuovo="contatto">+ Contatto</button><button class="btn gold" data-nuovo="richiesta">+ Richiesta</button></div>`;
   const avv = avvisiStudio();
@@ -918,6 +923,7 @@ function vOggi(el) {
   if (rich.length) h += `<h2 class="sec">Clienti da ricontattare</h2>${lista(rich, '')}`;
   if (daFare.length) h += `<h2 class="sec">Preventivi da preparare</h2>${lista(daFare, '')}`;
   if (comm.length) h += `<h2 class="sec">Commesse in scadenza</h2>${lista(comm, '')}`;
+  h += boxDaCompletare();
   h += `<div class="btns"><a class="btn quiet small" href="#/attivita">Tutte le attività${senza.length ? ` (${senza.length} senza data)` : ''}</a></div>`;
   el.innerHTML = h + fab('attivita');
 }
@@ -951,8 +957,8 @@ function vRichieste(el) {
   const anno = String(new Date().getFullYear()), annoR = tutte.filter(r => (r.v.data || '').startsWith(anno));
   const acc = annoR.filter(r => r.v.stato === 'Accettata').length, chiuse = annoR.filter(r => r.v.stato === 'Accettata' || r.v.stato === 'Persa').length;
   let h = head('Richieste', 'Contatti in arrivo e preventivi');
-  h += `<div class="tiles">${['Nuova', 'Sopralluogo', 'Preventivo da fare', 'Preventivo inviato'].map(s => { const l = tutte.filter(r => r.v.stato === s); return `<div class="tile"><small>${s}</small><b>${l.length}</b><span>${sum(l) ? eur(sum(l)) : '&nbsp;'}</span></div>`; }).join('')}</div>`;
-  if (chiuse) h += `<p class="hint">${anno}: ${acc} accettate su ${chiuse} concluse (${Math.round(acc / chiuse * 100)}%) · preventivi in attesa ${eur(sum(inviati)) || '€ 0'}</p>`;
+  h += `<div class="tiles">${['Nuova', 'Sopralluogo', 'Preventivo da fare', 'Preventivo inviato'].map(s => { const l = tutte.filter(r => r.v.stato === s); return `<div class="tile"><small>${s}</small><b>${l.length}</b><span>${COMP() && sum(l) ? eur(sum(l)) : '&nbsp;'}</span></div>`; }).join('')}</div>`;
+  if (chiuse) h += `<p class="hint">${anno}: ${acc} accettate su ${chiuse} concluse (${Math.round(acc / chiuse * 100)}%)${COMP() ? ` · preventivi in attesa ${eur(sum(inviati)) || '€ 0'}` : ''}</p>`;
   h += `<div class="chips">${[['aperte', 'Aperte'], ['Accettata', 'Accettate'], ['Persa', 'Perse/sospese'], ['tutte', 'Tutte']].map(([k, l]) => `<button class="chip${F.statoR === k ? ' on' : ''}" data-f="statoR" data-val="${k}">${l}</button>`).join('')}</div>`;
   el.innerHTML = h + lista(arr, tutte.length ? 'Nessuna richiesta in questo elenco.' : 'Nessuna richiesta. Tocca + quando arriva un nuovo contatto.') + fab('richiesta');
 }
@@ -960,14 +966,15 @@ function vRichieste(el) {
 /* Commesse */
 function vCommesse(el) {
   const tutte = vivi('commessa');
-  const arr = tutte.filter(c => F.statoC === 'tutte' || c.v.stato === F.statoC).sort((a, b) => String(b.v.codice || '').localeCompare(String(a.v.codice || ''), 'it', { numeric: true }));
+  const arr = tutte.filter(c => F.statoC === 'tutte' || (F.statoC === 'dacompletare' ? c.v.stato !== 'Chiusa' && !c.v.demo && mancanti(c).length : c.v.stato === F.statoC)).sort((a, b) => String(b.v.codice || '').localeCompare(String(a.v.codice || ''), 'it', { numeric: true }));
   const att = tutte.filter(c => c.v.stato === 'Attiva');
   const perFase = LISTE.faseCommessa.map(f => [f, att.filter(c => c.v.fase === f).length]).filter(x => x[1]);
   let h = head('Commesse', `${att.length} attive`);
   const E = att.map(eco), S2 = k => E.reduce((s, e) => s + e[k], 0);
-  if (E.some(e => e.compenso || e.fatturato || e.ore.length)) h += `<div class="tiles"><div class="tile"><small>Maturato da fatturare</small><b>${eur(S2('daFatturare')) || '€ 0'}</b><span>commesse attive</span></div><div class="tile"><small>Crediti da incassare</small><b>${eur(S2('crediti')) || '€ 0'}</b><span>${E.reduce((s, e) => s + e.creditiScaduti.length, 0)} fatture scadute</span></div><div class="tile"><small>Varianti da confermare</small><b>${E.reduce((s, e) => s + e.proposte.length, 0)}</b><span>non ancora nel compenso</span></div><div class="tile"><small>Ore nel mese</small><b>${fmtOre(vivi('ore').filter(o => (o.v.data || '').slice(0, 7) === oggi().slice(0, 7)).reduce((s, o) => s + oreDi(o), 0))}</b><span>tutte le commesse</span></div></div>`;
+  h += `<div class="btns" style="margin-top:4px"><button class="btn gold small" data-act="daCartella">+ Commessa da percorso cartella</button></div>`;
+  if (COMP() && E.some(e => e.compenso || e.fatturato || e.ore.length)) h += `<div class="tiles"><div class="tile"><small>Maturato da fatturare</small><b>${eur(S2('daFatturare')) || '€ 0'}</b><span>commesse attive</span></div><div class="tile"><small>Crediti da incassare</small><b>${eur(S2('crediti')) || '€ 0'}</b><span>${E.reduce((s, e) => s + e.creditiScaduti.length, 0)} fatture scadute</span></div><div class="tile"><small>Varianti da confermare</small><b>${E.reduce((s, e) => s + e.proposte.length, 0)}</b><span>non ancora nel compenso</span></div><div class="tile"><small>Ore nel mese</small><b>${fmtOre(vivi('ore').filter(o => (o.v.data || '').slice(0, 7) === oggi().slice(0, 7)).reduce((s, o) => s + oreDi(o), 0))}</b><span>tutte le commesse</span></div></div>`;
   if (perFase.length) h += `<div class="fasi">${perFase.map(([f, n]) => `<span>${esc(f)} <b>${n}</b></span>`).join('')}</div>`;
-  h += `<div class="chips">${[['Attiva', 'Attive'], ['Sospesa', 'Sospese'], ['Chiusa', 'Chiuse'], ['tutte', 'Tutte']].map(([k, l]) => `<button class="chip${F.statoC === k ? ' on' : ''}" data-f="statoC" data-val="${k}">${l}</button>`).join('')}</div>`;
+  h += `<div class="chips">${[['Attiva', 'Attive'], ['dacompletare', `Da completare (${daCompletare().length})`], ['Sospesa', 'Sospese'], ['Chiusa', 'Chiuse'], ['tutte', 'Tutte']].map(([k, l]) => `<button class="chip${F.statoC === k ? ' on' : ''}" data-f="statoC" data-val="${k}">${l}</button>`).join('')}</div>`;
   el.innerHTML = h + lista(arr, tutte.length ? 'Nessuna commessa in questo elenco.' : 'Nessuna commessa. Si creano da una richiesta accettata o con +.') + fab('commessa');
 }
 
@@ -1003,7 +1010,7 @@ function vScheda(el, id) {
     const cl = get(v.cliente);
     h += `<p class="sub-l">Stato</p><div class="chips wrap">${LISTE.statoRichiesta.map(s => `<button class="chip${v.stato === s ? ' on' : ''}" data-stato="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
     if (v.stato === 'Accettata') { const c = vivi('commessa').find(c => c.v.daRichiesta === id); h += c ? `<a class="li link" href="#/s/${c.id}"><div class="li-l">Commessa ${esc(titoloScheda(c))}</div><div class="li-r">›</div></a>` : `<div class="btns"><button class="btn solid" data-act="converti">Crea la commessa da questa richiesta</button></div>`; }
-    h += `<div class="list">${riga('Cliente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Richiesta del', dataIt(v.data))}${riga('Preventivo', eur(v.importo))}${riga('Inviato il', dataIt(v.dataInvio))}${riga('Da ricontattare', v.followup ? `<span class="${v.followup <= oggi() && APERTE.includes(v.stato) ? 'pos' : ''}">${dataBreve(v.followup)} (${dataIt(v.followup)})</span>` : '')}${riga('Referente studio', esc(v.resp))}${riga('Motivo', esc(v.motivo))}</div>`;
+    h += `<div class="list">${riga('Cliente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Richiesta del', dataIt(v.data))}${riga('Preventivo', COMP() ? eur(v.importo) : '')}${riga('Inviato il', dataIt(v.dataInvio))}${riga('Da ricontattare', v.followup ? `<span class="${v.followup <= oggi() && APERTE.includes(v.stato) ? 'pos' : ''}">${dataBreve(v.followup)} (${dataIt(v.followup)})</span>` : '')}${riga('Referente studio', esc(v.resp))}${riga('Motivo', esc(v.motivo))}</div>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
     const att = figli(id, 'attivita').sort(ordAtt);
     h += `<h2 class="sec">Attività</h2>${att.length ? `<div class="alist">${att.map(rigaAttivita).join('')}</div>` : '<p class="empty">Nessuna.</p>'}<div class="btns"><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}">+ Attività</button><button class="btn quiet small" data-act="richiama">Ricontatta fra 7 giorni</button></div>`;
@@ -1013,12 +1020,13 @@ function vScheda(el, id) {
     const alt = vCommessaEco(r, e);
     if (alt !== null) { el.innerHTML = h + alt; return; }
     if (e.avvisi.length) h += avvisiHtml(e.avvisi.slice(0, 4));
-    if (e.compenso || e.ore.length) h += `<div class="kpi2 k3"><div><small>Compenso approvato</small><b>${eur(e.compenso) || '€ 0'}</b></div><div><small>Margine a finire</small><b class="${e.margFinire < 0 ? 'pos' : ''}">${eur(e.margFinire) || '€ 0'}</b></div><div><small>Ore svolte</small><b>${fmtOre(e.oreEff)}</b><span>su ${fmtOre(e.budget)}</span></div></div>`;
+    { const m = mancanti(r); if (m.length) h += `<div class="avvisi"><div class="avv warn">Da completare: ${esc(m.join(', '))}</div></div>`; }
+    if (COMP() && (e.compenso || e.ore.length)) h += `<div class="kpi2 k3"><div><small>Compenso approvato</small><b>${eur(e.compenso) || '€ 0'}</b></div><div><small>Margine a finire</small><b class="${e.margFinire < 0 ? 'pos' : ''}">${eur(e.margFinire) || '€ 0'}</b></div><div><small>Ore svolte</small><b>${fmtOre(e.oreEff)}</b><span>su ${fmtOre(e.budget)}</span></div></div>`;
     { const pa = figli(id, 'pratica').filter(p => calcPratica(p).allerta); if (pa.length) h += `<h2 class="sec pos">Pratiche in scadenza</h2>${lista(pa, '')}`; }
     const cl = get(v.cliente), i = LISTE.faseCommessa.indexOf(v.fase);
     h += `<p class="sub-l">Fase</p><div class="steps">${LISTE.faseCommessa.map((f, k) => `<button class="step${k < i ? ' past' : ''}${k === i ? ' on' : ''}" data-fase="${esc(f)}"><i>${k + 1}</i><span>${esc(f)}</span></button>`).join('')}</div>`;
     const web = /^https?:\/\//.test(v.cartella || '');
-    h += `<div class="list">${riga('Stato', pill(v.stato, clsStato(v.stato)))}${riga('Cliente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Catasto', esc(v.catasto))}${riga('Responsabile', esc(v.resp))}${riga('Inizio', dataIt(v.inizio))}${riga('Fine prevista', v.fine ? `<span class="${v.fine < oggi() && v.stato === 'Attiva' ? 'pos' : ''}">${dataIt(v.fine)}</span>` : '')}${riga('Compenso base', eur(v.importo))}${riga('Scadenza aggiornata', e.giorni && e.scadenza ? dataIt(e.scadenza) + ` (+${e.giorni} gg da varianti)` : '')}${riga('Cartella', v.cartella ? (web ? `<a href="${esc(v.cartella)}" target="_blank" rel="noopener">Apri</a>` : `<button class="linkbtn" data-copia="${esc(v.cartella)}">Copia percorso</button>`) : '')}</div>`;
+    h += `<div class="list">${riga('Stato', pill(v.stato, clsStato(v.stato)))}${riga('Committente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Cliente finale', v.clienteFinale && get(v.clienteFinale) ? `<a href="#/s/${v.clienteFinale}">${esc(nomeContatto(get(v.clienteFinale)))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Catasto', esc(v.catasto))}${riga('Responsabile', esc(v.resp))}${riga('Inizio', dataIt(v.inizio))}${riga('Fine prevista', v.fine ? `<span class="${v.fine < oggi() && v.stato === 'Attiva' ? 'pos' : ''}">${dataIt(v.fine)}</span>` : '')}${COMP() ? riga('Compenso base', eur(v.importo)) : ''}${rigaTrasferte(id)}${riga('Scadenza aggiornata', e.giorni && e.scadenza ? dataIt(e.scadenza) + ` (+${e.giorni} gg da varianti)` : '')}${riga('Cartella', v.cartella ? (web ? `<a href="${esc(v.cartella)}" target="_blank" rel="noopener">Apri</a>` : `<button class="linkbtn" data-copia="${esc(v.cartella)}">Copia percorso</button>`) : '')}</div>${docsHtml(v)}`;
     if (v.daRichiesta && get(v.daRichiesta)) h += `<a class="li link" href="#/s/${v.daRichiesta}"><div class="li-l">Dalla richiesta «${esc(get(v.daRichiesta).v.titolo)}»</div><div class="li-r">›</div></a>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
     const att = figli(id, 'attivita').sort(ordAtt), aperte = att.filter(a => !a.v.fatto), fatte = att.filter(a => a.v.fatto);
@@ -1048,25 +1056,27 @@ function vAltro(el) {
    ${riga('Modifiche da inviare', META.dirty ? 'sì' : 'no')}
    ${riga('Schede su questo dispositivo', `${n('contatto')} contatti · ${n('richiesta')} richieste · ${n('commessa')} commesse · ${n('attivita')} attività`)}</div>
    <div class="btns">${Auth.valid() ? '<button class="btn solid" data-act="sync">Sincronizza ora</button>' : '<button class="btn solid" data-act="accedi">Accedi con Google</button>'}${Auth.user ? '<button class="btn quiet" data-act="esci">Esci</button>' : ''}</div>`;
-  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pause, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
+  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pausa pranzo, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="timbraOggi"${lsGet('timbraOggi', true) ? ' checked' : ''}><span>Mostra la timbratura nella pagina Oggi</span></label>`;
   h += `<h2 class="sec">Calendario Google</h2><p class="hint">Le attività con «Metti nel calendario» diventano appuntamenti in questo calendario.</p>
    <div class="fld"><select id="calSel"><option value="${esc(Cal.id())}">${esc(lsGet('calNome', Cal.id() === 'primary' ? 'Calendario personale' : Cal.id()))}</option></select></div>
    <div class="btns"><button class="btn quiet small" data-act="calendari">Scegli un altro calendario</button></div>`;
   const S = impost();
-  h += `<h2 class="sec">Controllo economico</h2><p class="hint">Valori comuni a tutto lo studio. Il costo standard valorizza le ore ancora da fare; le ore già registrate tengono il loro costo.</p>
+  h += `<h2 class="sec">Compensi</h2><label class="chk"><input type="checkbox" id="sComp"${COMP() ? ' checked' : ''}><span>Mostra compensi, preventivi in euro, fatture e controllo economico</span></label><p class="hint">Impostazione comune a tutto lo studio. Quando è spenta i valori già inseriti restano salvati ma non compaiono.</p>`;
+  if (COMP()) h += `<h2 class="sec">Controllo economico</h2><p class="hint">Valori comuni a tutto lo studio. Il costo standard valorizza le ore ancora da fare; le ore già registrate tengono il loro costo.</p>
    <div class="fgrid flat"><div class="fld"><label class="f">Costo interno standard (€/h)</label><input id="s_std" type="text" inputmode="decimal" value="${esc(String(S.std).replace('.', ','))}"></div>
    <div class="fld"><label class="f">Rendimento obiettivo (€/h)</label><input id="s_obiettivo" type="text" inputmode="decimal" value="${esc(String(S.obiettivo).replace('.', ','))}"></div>
    <div class="fld"><label class="f">Preavviso scadenze (giorni)</label><input id="s_preavviso" type="text" inputmode="numeric" value="${esc(S.preavviso)}"></div></div>
    <div class="btns"><button class="btn solid small" data-act="salvaImpost">Salva valori</button></div>
    <h2 class="sec">Esempio</h2><p class="hint">L'esempio DEMO dell'Excel (variante «spostamento cucina») con dati inventati, per vedere come funziona. Si rimuove con un tocco.</p>
    <div class="btns">${vivi('commessa').some(c => c.v.demo) ? '<button class="btn quiet small" data-act="vediDemo">Apri l\'esempio</button><button class="btn quiet small" data-act="rimuoviDemo">Rimuovi esempio DEMO</button>' : '<button class="btn quiet small" data-act="caricaDemo">Carica esempio DEMO</button>'}</div>`;
-  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento', 'pratica', 'presenza'].map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
+  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento', 'pratica', 'presenza'].filter(t => COMP() || !TIPI_COMP.includes(t)).map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
    <div class="btns"><button class="btn quiet small" data-act="backup">Scarica backup completo</button><button class="btn quiet small" data-act="ripristina">Carica backup</button></div>
    <p class="hint">Il backup unisce: aggiunge le schede che mancano e aggiorna solo quelle più vecchie, senza cancellare nulla. Con «Carica backup» si carica anche il file di importazione preparato dall'Excel di gestione: le commesse con lo stesso nome vengono riconosciute e non duplicate.</p>`;
   h += `<h2 class="sec">Come funziona</h2><div class="nota small">Ogni modifica si salva subito su questo dispositivo, anche senza rete. Con la rete il CRM si allinea con l'archivio riservato dello studio su Google Drive: ogni dispositivo scrive solo il proprio file, quindi nessuno sovrascrive il lavoro degli altri. Se due persone cambiano la stessa scheda, resta la modifica più recente. Accede solo chi ha accesso alla cartella del CRM su Drive.</div>
    <p class="foot">CRM Purarchitettura · versione ${APP_VERSION} · dispositivo ${esc(DEV)}</p>`;
   el.innerHTML = h;
+  const sc = $('#sComp'); if (sc) sc.onchange = async () => { await salvaImpost({ compensi: sc.checked }); toast(sc.checked ? 'Compensi visibili' : 'Compensi nascosti'); render(true); };
   const tb = $('#timbraOggi'); if (tb) tb.onchange = () => lsSet('timbraOggi', tb.checked);
   const s = $('#calSel'); if (s) s.onchange = () => { lsSet('calId', s.value); lsSet('calNome', s.options[s.selectedIndex].text); toast('Calendario impostato'); };
 }
@@ -1097,7 +1107,7 @@ function formScheda(t, id, preset = {}) {
     return `<div class="fld${f.wide ? ' wide' : ''}"${hide}>${lab}${inp}${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</div>`;
   };
   d.innerHTML = `<form method="dialog" novalidate><div class="dhead"><button type="button" class="btn quiet small" value="no" data-chiudi>Annulla</button><h3>${r ? 'Modifica ' + (t === 'ore' ? 'ore' : TIPI[t].nome.toLowerCase()) : t === 'ore' ? 'Registra ore' : (['contatto', 'costo', 'movimento'].includes(t) ? 'Nuovo ' : 'Nuova ') + TIPI[t].nome.toLowerCase()}</h3><button class="btn solid small" value="ok">Salva</button></div>
-   <div class="fgrid">${CAMPI[t].map(campo).join('')}</div><datalist id="dl_persone">${persone().map(p => `<option value="${esc(p)}">`).join('')}</datalist></form>`;
+   <div class="fgrid">${CAMPI[t].filter(f => f.type !== 'money' || COMP()).map(campo).join('')}</div><datalist id="dl_persone">${persone().map(p => `<option value="${esc(p)}">`).join('')}</datalist></form>`;
   const form = d.querySelector('form');
   d.querySelector('[data-chiudi]').onclick = () => d.close();
   form.querySelectorAll('.picker').forEach(initPicker);
@@ -1175,6 +1185,12 @@ document.addEventListener('click', async e => {
     case 'salvaImpost': { const v = { std: toNum($('#s_std').value), obiettivo: toNum($('#s_obiettivo').value), preavviso: toNum($('#s_preavviso').value) }; if ([v.std, v.obiettivo, v.preavviso].some(x => x === '')) { toast('Inserisci tutti e tre i valori'); break; } await salvaImpost(v); toast('Valori salvati per tutto lo studio'); render(true); } break;
     case 'caricaDemo': { const c = await caricaDemo(); if (c) { F.ctab = 'eco'; toast('Esempio DEMO caricato'); vai('s/' + c.id); } } break;
     case 'vediDemo': { const c = vivi('commessa').find(c => c.v.demo); if (c) { F.ctab = 'eco'; vai('s/' + c.id); } } break;
+    case 'daCartella': dlgDaCartella(); break;
+    case 'spTutte': document.querySelectorAll('.spChk').forEach(x => x.checked = true); break;
+    case 'spEsegui': await eseguiSposta(); break;
+    case 'mnSalva': { const n = $('#mnSel').value; if (!n) { toast('Scegli il tuo nome'); return; } lsSet('mioNome', n); toast('Ora sei «' + n + '» su questo dispositivo'); render(true); } break;
+    case 'mnNo': lsSet('mioNomeNo', true); render(true); break;
+    case 'vediDaCompl': F.statoC = 'dacompletare'; vai('commesse'); break;
     case 'salvaMio': { const n = $('#lMio').value.trim(); lsSet('mioNome', n); toast(n ? 'Ora sei «' + n + '» su questo dispositivo' : 'Nome tolto'); render(true); } break;
     case 'salvaListe': { const L = {}; for (const k in NOMI_LISTE) { const x = [...new Set($('#l_' + k).value.split('\n').map(s => s.trim()).filter(Boolean))]; if (!x.length) { toast('La lista «' + NOMI_LISTE[k] + '» non può essere vuota'); return; } L[k] = x; } await salvaImpost({ liste: L }); toast('Liste salvate per tutto lo studio'); render(true); } break;
     case 'rimuoviDemo': if (confirm('Rimuovere tutte le schede DEMO (commessa, cliente, varianti, ore, costi, fatture, movimenti)?')) { const n = await rimuoviDemo(); toast(`Rimosse ${n} schede DEMO`); render(); } break;
@@ -1290,7 +1306,7 @@ CAMPI.commessa.find(f => f.k === 'fine').l = 'Scadenza / fine prevista';
 /* ---------- righe e schede economiche ---------- */
 function cardEco(r) {
   const v = r.v;
-  if (r.t === 'decisione') { const ef = efficace(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(titoloScheda(r))}</b><small>${[dataIt(v.data), v.fase, ef ? 'nel compenso' : v.stato === 'Confermata' ? '<span class="pos">conferma incompleta</span>' : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, ef ? 'ok' : v.stato === 'Proposta' ? 'gold' : v.stato === 'Confermata' ? 'err' : 'muted')}${n0(v.extra) ? `<small>+${eur(v.extra)}</small>` : ''}</span></a>`; }
+  if (r.t === 'decisione') { const ef = efficace(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(titoloScheda(r))}</b><small>${[dataIt(v.data), v.fase, ef ? (COMP() ? 'nel compenso' : 'confermata') : v.stato === 'Confermata' ? '<span class="pos">conferma incompleta</span>' : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, ef ? 'ok' : v.stato === 'Proposta' ? 'gold' : v.stato === 'Confermata' ? 'err' : 'muted')}${COMP() && n0(v.extra) ? `<small>+${eur(v.extra)}</small>` : ''}</span></a>`; }
   if (r.t === 'ore') { const dec = v.decisione && get(v.decisione); const warn = dec && !efficace(dec); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.descrizione || v.attivita || 'Ore')}</b><small>${[dataBreve(v.data), v.fase, v.attivita, dec ? (warn ? `<span class="pos">${esc(dec.v.num)} da confermare</span>` : esc(dec.v.num)) : '', v.operatore && v.operatore !== Auth.user?.email ? esc(breveEmail(v.operatore)) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side"><b class="num">${fmtOre(oreDi(r))}</b></span></a>`; }
   if (r.t === 'costo') { const res = residuoCosto(r), sc = res > 0.005 && v.scadenza && v.scadenza < oggi(); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.descrizione)}</b><small>${[dataIt(v.data), v.fase, res > 0.005 ? `<span class="${sc ? 'pos' : ''}">da pagare ${eur(res)}${v.scadenza ? ' entro ' + dataIt(v.scadenza) : ''}</span>` : 'pagato'].filter(Boolean).join(' · ')}</small></span><span class="c-side">${eur(v.netto)}</span></a>`; }
   if (r.t === 'fattura') { const res = residuoFattura(r), sc = res > 0.005 && v.scadenza && v.scadenza < oggi(); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(titoloScheda(r))}</b><small>${[dataIt(v.data), res > 0.005 ? `<span class="${sc ? 'pos' : ''}">da incassare ${eur(res)}${sc ? ' · scaduta' : ''}</span>` : 'incassata'].filter(Boolean).join(' · ')}</small></span><span class="c-side">${eur(v.totale || v.netto)}<small>netto ${eur(v.netto)}</small></span></a>`; }
@@ -1298,7 +1314,7 @@ function cardEco(r) {
   if (r.t === 'fase') return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.nome)}</b></span></a>`;
   return '';
 }
-const avvisiHtml = l => l.length ? `<div class="avvisi">${l.map(([c, t]) => `<div class="avv ${c}">${esc(t)}</div>`).join('')}</div>` : '';
+const avvisiHtml = l => (l = avvisiVis(l)).length ? `<div class="avvisi">${l.map(([c, t]) => `<div class="avv ${c}">${esc(t)}</div>`).join('')}</div>` : '';
 function righeEco(e) {
   const I = (l, v, sub = '', cls = '') => `<div class="li"><div class="li-l">${l}${sub ? `<small>${sub}</small>` : ''}</div><div class="li-r ${cls}">${v}</div></div>`;
   const pct = e.margPct == null ? 'n.a.' : fmt(e.margPct * 100, 1) + '%';
@@ -1328,13 +1344,14 @@ function righeEco(e) {
    </div>`;
 }
 function tabsCommessa(r, e) {
-  const tab = F.ctab || 'info';
+  let tab = F.ctab || 'info'; if (!COMP() && (tab === 'eco' || tab === 'doc')) tab = 'info';
   const n = (l) => l.length ? ` <i>${l.length}</i>` : '';
-  const tabs = [['info', 'Scheda'], ['eco', 'Economia'], ['varianti', 'Varianti' + n(e.proposte)], ['ore', 'Ore e fasi'], ['doc', 'Fatture e costi'], ['pratiche', 'Pratiche' + n(figli(r.id, 'pratica').filter(p => !calcPratica(p).chiusa))]];
+  const tabs = [['info', 'Scheda'], ['eco', 'Economia'], ['varianti', 'Varianti' + n(e.proposte)], ['ore', 'Ore e fasi'], ['doc', 'Fatture e costi'], ['pratiche', 'Pratiche' + n(figli(r.id, 'pratica').filter(p => !calcPratica(p).chiusa))]].filter(([k]) => COMP() || (k !== 'eco' && k !== 'doc'));
   return `<div class="ctabs">${tabs.map(([k, l]) => `<button class="ctab${tab === k ? ' on' : ''}" data-ctab="${k}">${l}</button>`).join('')}</div>`;
 }
 function vCommessaEco(r, e) {
   const id = r.id, tab = F.ctab || 'info';
+  if (!COMP() && (tab === 'eco' || tab === 'doc')) return null;
   if (tab === 'pratiche') return vCommessaPratiche(r);
   if (tab === 'eco') return avvisiHtml(e.avvisi) + righeEco(e) + `<div class="btns"><button class="btn quiet small" data-modifica="${id}">Compenso, maturato e costi previsti</button></div>`;
   if (tab === 'varianti') {
@@ -1346,9 +1363,9 @@ function vCommessaEco(r, e) {
     const fasi = e.fasi.sort((a, b) => (a.c || 0) - (b.c || 0));
     const righe = fasi.map(f => { const x = ecoFase(f, e); return `<a class="card" href="#/s/${f.id}"><span class="c-main"><b>${esc(f.v.nome)}</b><small>previste ${fmtOre(x.budget)}${x.extra ? ` (di cui ${fmtOre(x.extra)} da varianti)` : ''} · svolte ${fmtOre(x.eff)} · ${x.senzaStima ? '<span class="pos">stimare residue</span>' : 'residue ' + fmtOre(x.res)}</small></span><span class="c-side"><b class="${x.scost > 0.005 ? 'pos' : x.scost < -0.005 ? 'neg' : ''}">${x.scost > 0.005 ? '+' : ''}${fmtOre(x.scost)}</b><small>a fine fase</small></span></a>`; }).join('');
     const ore = e.ore.sort((a, b) => (b.v.data || '').localeCompare(a.v.data || '') || b.c - a.c);
-    return `<div class="btns"><button class="btn solid" data-nuovo="ore" data-rif="${id}">+ Registra ore</button><button class="btn quiet" data-nuovo="fase" data-rif="${id}">+ Fase</button></div>
+    return `<div class="btns"><button class="btn solid" data-nuovo="ore" data-rif="${id}">+ Registra ore</button><button class="btn quiet" data-nuovo="fase" data-rif="${id}">+ Fase</button>${e.ore.length ? `<a class="btn quiet" href="#/sposta/${id}">Sposta ore…</a>` : ''}</div>
      <h2 class="sec">Budget per fase</h2>${fasi.length ? `<div class="cards">${righe}</div>` : '<p class="empty">Nessuna fase. Aggiungi le fasi con le ore previste: servono per il budget.</p>'}
-     <p class="hint">Totale: previste ${fmtOre(e.budget)} · svolte ${fmtOre(e.oreEff)} · residue ${fmtOre(e.oreRes)} · costo lavoro svolto ${eur(e.lavSvolto) || '€ 0'}</p>
+     <p class="hint">Totale: previste ${fmtOre(e.budget)} · svolte ${fmtOre(e.oreEff)} · residue ${fmtOre(e.oreRes)}${COMP() ? ` · costo lavoro svolto ${eur(e.lavSvolto) || '€ 0'}` : ''}</p>${trasferteHtml(id)}
      <h2 class="sec">Ore registrate</h2>${lista(ore.slice(0, 80), 'Nessuna ora registrata.')}${ore.length > 80 ? `<p class="hint">Mostrate le ultime 80 righe di ${ore.length}.</p>` : ''}`;
   }
   if (tab === 'doc') {
@@ -1367,13 +1384,13 @@ function vSchedaEco(r) {
   if (r.t === 'decisione') {
     const ef = efficace(r), ore = e ? e.ore.filter(o => o.v.decisione === r.id) : [], costi = e ? e.costi.filter(x => x.v.decisione === r.id) : [];
     const oreReg = ore.reduce((s, o) => s + oreDi(o), 0), costoReg = ore.reduce((s, o) => s + costoOreDi(o), 0);
-    h += `<div class="result" style="margin-top:12px"><small>${ef ? 'Confermata: è nel compenso e nel budget' : r.v.stato === 'Confermata' ? 'Conferma incompleta: mancano data o evidenza' : r.v.stato === 'Proposta' ? 'Proposta: non è ancora nel compenso' : r.v.stato === 'In revisione' ? 'In revisione: non è ancora nel compenso' : esc(r.v.stato)}</small><div class="big">${n0(v.extra) ? '+' + eur(v.extra) : '€ 0'}</div><small>${fmtOre(n0(v.ore))} stimate · ${n0(v.giorni)} giorni · costi ${eur(n0(v.costi)) || '€ 0'}</small></div>`;
+    h += `<div class="result" style="margin-top:12px"><small>${ef ? 'Confermata: è nel compenso e nel budget' : r.v.stato === 'Confermata' ? 'Conferma incompleta: mancano data o evidenza' : r.v.stato === 'Proposta' ? 'Proposta: non è ancora nel compenso' : r.v.stato === 'In revisione' ? 'In revisione: non è ancora nel compenso' : esc(r.v.stato)}</small><div class="big">${COMP() ? (n0(v.extra) ? '+' + eur(v.extra) : '€ 0') : esc(v.stato || '—')}</div><small>${fmtOre(n0(v.ore))} stimate · ${n0(v.giorni)} giorni${COMP() ? ` · costi ${eur(n0(v.costi)) || '€ 0'}` : ''}</small></div>`;
     if (!ef) h += `<div class="btns"><button class="btn solid" data-act="conferma">Registra la conferma del cliente</button></div>`;
     h += `<div class="list">${R_('Data richiesta', dataIt(v.data))}${R_('Fonte', esc(v.fonte))}${R_('Soggetti', esc(v.soggetti))}${R_('Fase', esc(v.fase))}${R_('Oggetto', esc(v.categoria))}${R_('Impatto', esc(v.impatto))}${R_('Autore', esc(v.autore))}${R_('Note cliente / DL', esc(v.noteDL))}${R_('Data conferma', dataIt(v.dataConf))}${R_('Evidenza', esc(v.evidenza))}${R_('Chi deve agire', esc(v.resp))}${R_('Entro', v.scadAzione ? `<span class="${v.esito === 'Aperta' && v.scadAzione < oggi() ? 'pos' : ''}">${dataIt(v.scadAzione)}</span>` : '')}${R_('Esito', esc(v.esito))}${R_('Sostituisce', v.precedente && get(v.precedente) ? `<a href="#/s/${v.precedente}">${esc(titoloScheda(get(v.precedente)))}</a>` : '')}</div>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
-    h += `<h2 class="sec">Lavoro generato</h2><div class="list">${riga('Attività registrate', String(ore.length))}${riga('Ore registrate', fmtOre(oreReg) + (n0(v.ore) ? ` <small class="muted">su ${fmtOre(n0(v.ore))} stimate</small>` : ''))}${riga('Costo del lavoro', eur(costoReg) || '€ 0')}${riga('Costi esterni collegati', eur(costi.reduce((s, x) => s + n0(x.v.netto), 0)) || '€ 0')}</div>`;
+    h += `<h2 class="sec">Lavoro generato</h2><div class="list">${riga('Attività registrate', String(ore.length))}${riga('Ore registrate', fmtOre(oreReg) + (n0(v.ore) ? ` <small class="muted">su ${fmtOre(n0(v.ore))} stimate</small>` : ''))}${COMP() ? riga('Costo del lavoro', eur(costoReg) || '€ 0') + riga('Costi esterni collegati', eur(costi.reduce((s, x) => s + n0(x.v.netto), 0)) || '€ 0') : ''}</div>`;
     h += `<div class="btns"><button class="btn quiet small" data-nuovo="ore" data-rif="${v.rif}" data-decisione="${r.id}" data-fase="${esc(v.fase || '')}">+ Ore su questa variante</button></div>`;
-    if (e) {
+    if (e && COMP()) {
       // confronto come nel foglio «Esempio variante» dell'Excel
       const std = e.std, iniz = { comp: e.compBase, ore: e.oreBase, lav: e.oreBase * std, cost: e.costiBase };
       const con = { comp: e.compenso, ore: e.oreFinire, lav: e.lavFinire, cost: e.costiFinire };
@@ -1386,7 +1403,7 @@ function vSchedaEco(r) {
         <p class="hint">${ef ? `Grazie alla conferma il margine è più alto di ${eur(n0(v.extra))} rispetto allo stesso lavoro senza integrazione.` : 'Finché la variante non è confermata, il lavoro svolto pesa sui costi ma il compenso non cambia.'}</p>`;
     }
   }
-  if (r.t === 'ore') { const d = v.decisione && get(v.decisione); h += `<div class="result" style="margin-top:12px"><small>${dataBreve(v.data)} · ${dataIt(v.data)}</small><div class="big">${fmtOre(oreDi(r))}</div><small>${n0(v.minuti)} minuti · costo ${eur(costoOreDi(r)) || '€ 0'}</small></div><div class="list">${riga('Fase', esc(v.fase))}${riga('Attività', esc(v.attivita))}${riga('Descrizione', esc(v.descrizione))}${riga('Operatore', esc(v.operatore))}${riga('Costo orario storico', eur(v.costoH) + '/h')}${riga('Variante', d ? `<a href="#/s/${d.id}">${esc(titoloScheda(d))}</a>${efficace(d) ? '' : ' <span class="pos">· da confermare</span>'}` : '')}</div>`; }
+  if (r.t === 'ore') { const d = v.decisione && get(v.decisione); h += `<div class="result" style="margin-top:12px"><small>${dataBreve(v.data)} · ${dataIt(v.data)}</small><div class="big">${fmtOre(oreDi(r))}</div><small>${n0(v.minuti)} minuti${COMP() ? ` · costo ${eur(costoOreDi(r)) || '€ 0'}` : ''}</small></div><div class="list">${riga('Fase', esc(v.fase))}${riga('Attività', esc(v.attivita))}${riga('Descrizione', esc(v.descrizione))}${riga('Operatore', esc(v.operatore))}${COMP() ? riga('Costo orario storico', v.costoH === '' || v.costoH == null ? 'standard' : eur(v.costoH) + '/h') : ''}${riga('Variante', d ? `<a href="#/s/${d.id}">${esc(titoloScheda(d))}</a>${efficace(d) ? '' : ' <span class="pos">· da confermare</span>'}` : '')}</div>`; }
   if (r.t === 'fase' && e) { const x = ecoFase(r, e); h += `<div class="list">${riga('Ore previste base', fmtOre(x.base))}${riga('Ore da varianti confermate', fmtOre(x.extra))}${riga('Budget aggiornato', fmtOre(x.budget))}${riga('Ore svolte', fmtOre(x.eff))}${riga('Ore residue stimate', x.senzaStima ? '<span class="pos">da stimare</span>' : fmtOre(x.res))}${riga('Totale a fine fase', fmtOre(x.finire))}${riga('Scostamento', `<span class="${x.scost > 0.005 ? 'pos' : ''}">${x.scost > 0 ? '+' : ''}${fmtOre(x.scost)}</span>`)}</div><div class="btns"><button class="btn solid" data-act="residue">Aggiorna ore residue</button><button class="btn quiet" data-nuovo="ore" data-rif="${v.rif}" data-fase="${esc(v.nome)}">+ Ore su questa fase</button></div>`; if (v.note) h += `<div class="nota">${esc(v.note)}</div>`; }
   if (r.t === 'costo' || r.t === 'fattura') {
     const isF = r.t === 'fattura', res = isF ? residuoFattura(r) : residuoCosto(r), mov = vivi('movimento').filter(m => m.v.doc === r.id);
@@ -1400,7 +1417,7 @@ function vSchedaEco(r) {
 }
 function avvisiStudio() {
   const out = [];
-  for (const c of vivi('commessa').filter(c => c.v.stato !== 'Chiusa')) { const e = eco(c); const imp = e.avvisi.filter(a => a[0] === 'err' || /da confermare|in scadenza|residue/.test(a[1])); if (imp.length) out.push([c, imp]); }
+  for (const c of vivi('commessa').filter(c => c.v.stato !== 'Chiusa')) { const e = eco(c); const imp = avvisiVis(e.avvisi).filter(a => a[0] === 'err' || /da confermare|in scadenza|residue/.test(a[1])); if (imp.length) out.push([c, imp]); }
   return out;
 }
 
@@ -1423,7 +1440,6 @@ Object.assign(LISTE, {
 });
 LISTE.statoDecisione = ['Proposta', 'In revisione', 'Confermata', 'Respinta', 'Superata'];
 function liste() { const s = impost().liste || {}; const o = {}; for (const k in LISTE_DEF) o[k] = Array.isArray(s[k]) && s[k].length ? s[k] : LISTE_DEF[k]; return o; }
-const mioNome = () => lsGet('mioNome', '') || Auth.user?.nome?.split(' ')[0] || Auth.user?.email || '';
 const optsLista = (k, extra = []) => v => { const l = [...new Set([...extra, ...liste()[k]])]; return [['', '—'], ...l.map(x => [x, x])]; };
 
 /* tempi */
@@ -1434,7 +1450,7 @@ function calcPresenza(p) {
   const v = p.v, a = hm(v.ingresso), u = hm(v.uscita), pd = hm(v.pranzoDa), pa = hm(v.pranzoA);
   const pranzo = pd != null && pa != null && pa > pd ? pa - pd : 0;
   const lordo = a != null && u != null && u > a ? u - a - pranzo : null;
-  const netto = lordo == null ? null : lordo - n0(v.pause);
+  const netto = lordo; // ore lavorate = uscita − ingresso − pausa pranzo
   return { pranzo, presenza: lordo, netto, aperta: a != null && u == null };
 }
 
@@ -1458,7 +1474,6 @@ Object.assign(CAMPI, {
     { k: 'collaboratore', l: 'Collaboratore', type: 'text', list: 'collaboratori', def: () => mioNome(), req: true },
     { k: 'ingresso', l: 'Ora ingresso', type: 'time' }, { k: 'uscita', l: 'Ora uscita', type: 'time' },
     { k: 'pranzoDa', l: 'Inizio pausa pranzo', type: 'time' }, { k: 'pranzoA', l: 'Fine pausa pranzo', type: 'time' },
-    { k: 'pause', l: 'Altre pause (minuti)', type: 'number', def: '' },
     { k: 'trasferta', l: 'Uscita di servizio / trasferta', type: 'text', ph: 'es. Sopralluogo Playa' },
     { k: 'oreTrasferta', l: 'Ore di trasferta', type: 'number', def: '' },
     { k: 'causale', l: 'Causale / note', type: 'text', wide: true }],
@@ -1502,7 +1517,7 @@ LISTE.collaboratori = LISTE_DEF.collaboratori; // per i datalist (aggiornato in 
 /* ---------- viste ---------- */
 function cardStudio(r) {
   const v = r.v;
-  if (r.t === 'presenza') { const c = calcPresenza(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${dataBreve(v.data)} · ${esc(v.collaboratore || '')}</b><small>${[v.ingresso && v.ingresso + '–' + (v.uscita || '…'), c.pranzo ? 'pranzo ' + fmtHM(c.pranzo) : '', n0(v.pause) ? 'pause ' + n0(v.pause) + "'" : '', v.trasferta && v.trasferta !== 'No' ? esc(v.trasferta) + (n0(v.oreTrasferta) ? ' (' + fmtOre(n0(v.oreTrasferta)) + ')' : '') : '', esc(v.causale || '')].filter(Boolean).join(' · ')}</small></span><span class="c-side"><b class="num">${c.aperta ? 'in corso' : fmtHM(c.netto)}</b></span></a>`; }
+  if (r.t === 'presenza') { const c = calcPresenza(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${dataBreve(v.data)} · ${esc(v.collaboratore || '')}</b><small>${[v.ingresso && v.ingresso + '–' + (v.uscita || '…'), c.pranzo ? 'pranzo ' + fmtHM(c.pranzo) : '', v.trasferta && v.trasferta !== 'No' ? esc(v.trasferta) + (n0(v.oreTrasferta) ? ' (' + fmtOre(n0(v.oreTrasferta)) + ')' : '') : '', esc(v.causale || '')].filter(Boolean).join(' · ')}</small></span><span class="c-side"><b class="num">${c.aperta ? 'in corso' : fmtHM(c.netto)}</b></span></a>`; }
   if (r.t === 'pratica') { const c = calcPratica(r); return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.tipologia || 'Pratica')}${v.ente ? ' · ' + esc(v.ente) : ''}</b><small>${[v.protocollo ? 'prot. ' + esc(v.protocollo) : '', v.statoIstr, c.scad && !c.chiusa ? `<span class="${c.allerta ? 'pos' : ''}">scade ${dataIt(c.scad)} (${c.gg >= 0 ? c.gg + ' gg' : 'scaduta'})</span>` : '', v.dataRilascio ? 'rilasciata ' + dataIt(v.dataRilascio) : ''].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.statoLegale || '—', c.allerta ? 'err' : c.chiusa ? 'ok' : 'gold')}</span></a>`; }
   return '';
 }
@@ -1515,11 +1530,11 @@ function vPresenze(el) {
   const tot = l.reduce((s, p) => { const c = calcPresenza(p); s.n += c.netto || 0; s.p += c.presenza || 0; s.t += n0(p.v.oreTrasferta); s.g++; return s; }, { n: 0, p: 0, t: 0, g: 0 });
   const oreComm = vivi('ore').filter(o => (o.v.data || '').startsWith(mese) && (!chi || o.v.operatore === chi)).reduce((s, o) => s + oreDi(o), 0);
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-  let h = head('Presenze', 'Registro ingressi, pause e uscite', 'Altro');
+  let h = head('Presenze', 'Registro ingressi, pausa pranzo e uscite', 'Altro');
   h += timbraHtml();
   h += `<div class="grid2" style="margin-top:14px"><div class="fld"><label class="f">Mese</label><select id="pMese">${mesi.map(m => `<option value="${m}"${m === mese ? ' selected' : ''}>${MESI[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select></div>
    <div class="fld"><label class="f">Collaboratore</label><select id="pChi"><option value="">Tutti</option>${persone.map(p => `<option${p === chi ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></div></div>`;
-  h += `<div class="kpi2"><div><small>Ore lavorate</small><b>${fmtHM(tot.n * 1)}</b><span>${tot.g} giorni</span></div><div><small>Ore di presenza</small><b>${fmtHM(tot.p)}</b><span>esclusa pausa pranzo</span></div><div><small>Ore su commesse</small><b>${fmtOre(oreComm)}</b><span>${tot.n ? Math.round(oreComm * 60 / tot.n * 100) + '% delle ore lavorate' : ''}</span></div><div><small>Trasferte</small><b>${fmtOre(tot.t)}</b><span>&nbsp;</span></div></div>`;
+  h += `<div class="kpi2"><div><small>Ore lavorate</small><b>${fmtHM(tot.n)}</b><span>${tot.g} giorni · esclusa pausa pranzo</span></div><div><small>Ore su commesse</small><b>${fmtOre(oreComm)}</b><span>${tot.n ? Math.round(oreComm * 60 / tot.n * 100) + '% delle ore lavorate' : ''}</span></div><div><small>Trasferte</small><b>${fmtOre(tot.t)}</b><span>&nbsp;</span></div></div>`;
   h += lista(l, 'Nessuna presenza in questo mese.');
   h += `<div class="btns"><button class="btn quiet small" data-nuovo="presenza">+ Giornata</button><button class="btn quiet small" data-csv="presenza">Esporta CSV</button></div>`;
   el.innerHTML = h + fab('presenza');
@@ -1586,13 +1601,14 @@ function vPannello(el) {
     const e = eco(c), prev = e.budget || figli(c.id, 'attivita').reduce((s, a) => s + n0(a.v.orePreviste), 0);
     const cons = e.ore.filter(o => (o.v.data || '').startsWith(pref)).reduce((s, o) => s + oreDi(o), 0), consTot = e.oreEff;
     const pa = figli(c.id, 'pratica').filter(p => !calcPratica(p).chiusa).length;
-    return { c, prev, cons, consTot, pa };
-  }).filter(x => x.cons || x.prev || x.pa || x.c.v.stato === 'Attiva').sort((a, b) => b.cons - a.cons || b.consTot - a.consTot);
+    const tr = oreTrasferte(trasferteDi(c.id).filter(p => (p.v.data || '').startsWith(pref)));
+    return { c, prev, cons, consTot, pa, tr };
+  }).filter(x => x.cons || x.prev || x.pa || x.tr || x.c.v.stato === 'Attiva').sort((a, b) => b.cons - a.cons || b.consTot - a.consTot);
   if (righe.length) {
-    const T = righe.reduce((s, x) => ({ prev: s.prev + x.prev, cons: s.cons + x.cons, consTot: s.consTot + x.consTot, pa: s.pa + x.pa }), { prev: 0, cons: 0, consTot: 0, pa: 0 });
-    h += `<h2 class="sec">Riepilogo per commessa</h2><div class="tw"><table class="t tsm"><thead><tr><th>Commessa</th><th>Ore nel periodo</th><th>Ore totali</th><th>Previste</th><th>Scost.</th><th>Pratiche aperte</th></tr></thead><tbody>
-     ${righe.map(x => `<tr class="click" data-href="#/s/${x.c.id}"><td>${esc(x.c.v.codice ? x.c.v.codice + ' ' : '')}${esc(x.c.v.titolo)}<br><small class="muted">${esc(x.c.v.stato)}</small></td><td>${fmtOre(x.cons)}</td><td>${fmtOre(x.consTot)}</td><td>${x.prev ? fmtOre(x.prev) : '—'}</td><td class="${x.prev && x.consTot > x.prev ? 'pos' : ''}">${x.prev ? (x.consTot - x.prev > 0 ? '+' : '') + fmtOre(x.consTot - x.prev) : '—'}</td><td>${x.pa || ''}</td></tr>`).join('')}
-     <tr class="tot"><td>Totale studio</td><td>${fmtOre(T.cons)}</td><td>${fmtOre(T.consTot)}</td><td>${fmtOre(T.prev)}</td><td></td><td>${T.pa || ''}</td></tr></tbody></table></div>
+    const T = righe.reduce((s, x) => ({ prev: s.prev + x.prev, cons: s.cons + x.cons, consTot: s.consTot + x.consTot, pa: s.pa + x.pa, tr: s.tr + x.tr }), { prev: 0, cons: 0, consTot: 0, pa: 0, tr: 0 });
+    h += `<h2 class="sec">Riepilogo per commessa</h2><div class="tw"><table class="t tsm"><thead><tr><th>Commessa</th><th>Ore nel periodo</th><th>Ore totali</th><th>Previste</th><th>Scost.</th><th>Trasferte nel periodo</th><th>Pratiche aperte</th></tr></thead><tbody>
+     ${righe.map(x => `<tr class="click" data-href="#/s/${x.c.id}"><td>${esc(x.c.v.codice ? x.c.v.codice + ' ' : '')}${esc(x.c.v.titolo)}<br><small class="muted">${esc(x.c.v.stato)}</small></td><td>${fmtOre(x.cons)}</td><td>${fmtOre(x.consTot)}</td><td>${x.prev ? fmtOre(x.prev) : '—'}</td><td class="${x.prev && x.consTot > x.prev ? 'pos' : ''}">${x.prev ? (x.consTot - x.prev > 0 ? '+' : '') + fmtOre(x.consTot - x.prev) : '—'}</td><td>${x.tr ? fmtOre(x.tr) : ''}</td><td>${x.pa || ''}</td></tr>`).join('')}
+     <tr class="tot"><td>Totale studio</td><td>${fmtOre(T.cons)}</td><td>${fmtOre(T.consTot)}</td><td>${fmtOre(T.prev)}</td><td></td><td>${T.tr ? fmtOre(T.tr) : ''}</td><td>${T.pa || ''}</td></tr></tbody></table></div>
      <p class="hint">Ore previste: budget delle fasi della commessa, oppure somma delle ore previste dei suoi task.</p>`;
   }
   el.innerHTML = h;
@@ -1602,7 +1618,7 @@ function vPannello(el) {
 }
 function vSchedaStudio(r) {
   const v = r.v;
-  if (r.t === 'presenza') { const c = calcPresenza(r); return `<div class="result" style="margin-top:12px"><small>${dataBreve(v.data)} · ${dataIt(v.data)} · ${esc(v.collaboratore || '')}</small><div class="big">${c.aperta ? 'in corso' : fmtHM(c.netto)}</div><small>ore lavorate · presenza ${fmtHM(c.presenza)}</small></div><div class="list">${riga('Ingresso', esc(v.ingresso))}${riga('Pausa pranzo', v.pranzoDa ? `${esc(v.pranzoDa)}–${esc(v.pranzoA || '…')} (${fmtHM(c.pranzo)})` : '')}${riga('Uscita', esc(v.uscita))}${riga('Altre pause', n0(v.pause) ? n0(v.pause) + ' minuti' : '')}${riga('Uscita di servizio / trasferta', esc(v.trasferta))}${riga('Ore di trasferta', n0(v.oreTrasferta) ? fmtOre(n0(v.oreTrasferta)) : '')}${riga('Causale', esc(v.causale))}</div>`; }
+  if (r.t === 'presenza') { const c = calcPresenza(r); return `<div class="result" style="margin-top:12px"><small>${dataBreve(v.data)} · ${dataIt(v.data)} · ${esc(v.collaboratore || '')}</small><div class="big">${c.aperta ? 'in corso' : fmtHM(c.netto)}</div><small>ore lavorate, esclusa la pausa pranzo</small></div><div class="list">${riga('Ingresso', esc(v.ingresso))}${riga('Pausa pranzo', v.pranzoDa ? `${esc(v.pranzoDa)}–${esc(v.pranzoA || '…')} (${fmtHM(c.pranzo)})` : '')}${riga('Uscita', esc(v.uscita))}${riga('Uscita di servizio / trasferta', esc(v.trasferta))}${riga('Ore di trasferta', n0(v.oreTrasferta) ? fmtOre(n0(v.oreTrasferta)) : '')}${riga('Commessa della trasferta', v.trasfComm && get(v.trasfComm) ? `<a href="#/s/${v.trasfComm}">${esc(titoloScheda(get(v.trasfComm)))}</a>` : '')}${riga('Causale', esc(v.causale))}</div>`; }
   if (r.t === 'pratica') { const c = calcPratica(r), comm = get(v.rif); return `${comm ? `<a class="li link" href="#/s/${comm.id}"><div class="li-l">Commessa ${esc(titoloScheda(comm))}</div><div class="li-r">›</div></a>` : ''}<div class="result" style="margin-top:12px"><small>${c.chiusa ? 'Pratica conclusa' : c.scad ? 'Scadenza calcolata' : 'Scadenza non calcolabile: servono data e termine'}</small><div class="big ${c.allerta ? 'pos' : ''}">${c.scad ? dataIt(c.scad) : '—'}</div><small>${c.gg != null && !c.chiusa ? (c.gg >= 0 ? `mancano ${c.gg} giorni` : `scaduta da ${-c.gg} giorni`) : ''}</small></div><div class="list">${riga('Tipologia', esc(v.tipologia))}${riga('Ente / Comune', esc(v.ente))}${riga('Data invio', dataIt(v.dataInvio))}${riga('Protocollo', esc(v.protocollo))}${riga('Data inizio', dataIt(v.dataInizio))}${riga('Termine', n0(v.termine) ? n0(v.termine) + ' giorni' : '')}${riga('Stato istruttoria', esc(v.statoIstr))}${riga('Stato legale', esc(v.statoLegale))}${riga('Data rilascio', dataIt(v.dataRilascio))}</div>${v.note ? `<div class="nota">${esc(v.note)}</div>` : ''}`; }
   return '';
 }
@@ -1643,6 +1659,153 @@ function righeTask(a) {
     riga('Inizio', dataIt(v.inizio)) + riga('Fine', dataIt(v.fine));
 }
 function avvisiPratiche() { return vivi('pratica').filter(p => calcPratica(p).allerta).sort((a, b) => calcPratica(a).scad.localeCompare(calcPratica(b).scad)); }
+
+/* ---------- 2.2 operatività: compensi nascondibili, commessa da cartella, committente / cliente finale,
+   trasferte sulle commesse, sposta ore, commesse da completare, documenti chiave, il mio nome ---------- */
+const COMP = () => impost().compensi === true; // compensi e controllo economico: nascosti finché lo studio non li riattiva
+const TIPI_COMP = ['costo', 'fattura', 'movimento'];
+
+/* il mio nome: il nome Google vale solo se è nella lista collaboratori (l'account dello studio è condiviso) */
+function mioNome() {
+  const s = lsGet('mioNome', ''); if (s) return s;
+  const g = Auth.user?.nome?.split(' ')[0] || '';
+  return g && liste().collaboratori.some(c => norm(c) === norm(g)) ? liste().collaboratori.find(c => norm(c) === norm(g)) : '';
+}
+
+/* ---------- campi ---------- */
+{
+  const C = CAMPI.commessa, at = k => C.findIndex(f => f.k === k);
+  const cl = C[at('cliente')]; cl.l = 'Committente (chi affida l\'incarico)';
+  C.splice(at('cliente') + 1, 0, { k: 'clienteFinale', l: 'Cliente finale / proprietario', type: 'picker', tipi: ['contatto'], wide: true, hint: 'da compilare quando è diverso dal committente, es. lavori in contract per un\'impresa' });
+  const rs = C[at('resp')]; Object.assign(rs, { type: 'text', list: 'collaboratori', def: () => mioNome() });
+  C.splice(at('cartella') + 1, 0,
+    { k: 'docIncarico', l: 'Incarico / contratto firmato', type: 'text', wide: true, ph: 'link o percorso del file' },
+    { k: 'docPreventivo', l: 'Preventivo / offerta', type: 'text', wide: true, ph: 'link o percorso del file' },
+    { k: 'docTitolo', l: 'Titolo edilizio', type: 'text', wide: true, ph: 'link o percorso del file' },
+    { k: 'docProgetto', l: 'Progetto / elaborati', type: 'text', wide: true, ph: 'link o percorso della cartella' });
+  const rr = CAMPI.richiesta.find(f => f.k === 'resp'); Object.assign(rr, { type: 'text', list: 'collaboratori', def: () => mioNome() });
+  const P = CAMPI.presenza, i = P.findIndex(f => f.k === 'oreTrasferta');
+  P.splice(i + 1, 0, { k: 'trasfComm', l: 'Commessa della trasferta', type: 'picker', tipi: ['commessa'], wide: true, hint: 'così le ore di trasferta compaiono nella commessa e nel pannello' });
+}
+const DOCS = [['docIncarico', 'Incarico firmato'], ['docPreventivo', 'Preventivo'], ['docTitolo', 'Titolo edilizio'], ['docProgetto', 'Progetto']];
+const apriOCopia = (x, testo = 'Apri') => !x ? '' : /^https?:\/\//.test(x) ? `<a href="${esc(x)}" target="_blank" rel="noopener">${testo}</a>` : `<button class="linkbtn" data-copia="${esc(x)}">Copia percorso</button>`;
+function docsHtml(v) {
+  const l = DOCS.filter(([k]) => v[k]);
+  return `<h2 class="sec">Documenti</h2>${l.length ? `<div class="list">${l.map(([k, n]) => riga(n, apriOCopia(v[k]))).join('')}</div>` : ''}${l.length < DOCS.length ? `<p class="hint">Mancano: ${DOCS.filter(([k]) => !v[k]).map(x => x[1].toLowerCase()).join(', ')}. Si aggiungono da Modifica, incollando il link o il percorso del file.</p>` : ''}`;
+}
+
+/* ---------- trasferte collegate alle commesse ---------- */
+const trasferteDi = id => vivi('presenza').filter(p => p.v.trasfComm === id);
+const oreTrasferte = l => l.reduce((s, p) => s + n0(p.v.oreTrasferta), 0);
+function rigaTrasferte(id) {
+  const l = trasferteDi(id); if (!l.length) return '';
+  return riga('Trasferte', `${fmtOre(oreTrasferte(l))} · ${l.length} ${l.length === 1 ? 'uscita' : 'uscite'}`);
+}
+function trasferteHtml(id) {
+  const l = trasferteDi(id).sort((a, b) => (b.v.data || '').localeCompare(a.v.data || ''));
+  return l.length ? `<h2 class="sec">Trasferte</h2><p class="hint">Dal registro presenze: ${fmtOre(oreTrasferte(l))} in ${l.length} ${l.length === 1 ? 'uscita' : 'uscite'}. Sono separate dalle ore registrate sulla commessa.</p>${lista(l, '')}` : '';
+}
+
+/* ---------- commesse da completare ---------- */
+function mancanti(c) {
+  const v = c.v, m = [];
+  if (!v.codice) m.push('codice'); if (!v.cliente) m.push('committente'); if (!v.indirizzo) m.push('indirizzo'); if (!v.comune) m.push('comune');
+  if (!v.resp) m.push('responsabile'); if (!v.inizio) m.push('data di inizio'); if (!v.cartella) m.push('cartella');
+  if (COMP() && (v.importo === '' || v.importo == null)) m.push('compenso');
+  return m;
+}
+const daCompletare = () => vivi('commessa').filter(c => c.v.stato !== 'Chiusa' && !c.v.demo).map(c => [c, mancanti(c)]).filter(x => x[1].length);
+function boxDaCompletare(max = 5) {
+  const l = daCompletare(); if (!l.length) return '';
+  return `<details class="box"><summary>Commesse da completare (${l.length})</summary><div class="cards">${l.slice(0, max).map(([c, m]) => `<a class="card" href="#/s/${c.id}"><span class="c-main"><b>${esc(titoloScheda(c))}</b><small>manca: ${m.join(', ')}</small></span><span class="c-side">›</span></a>`).join('')}</div>${l.length > max ? `<div class="btns"><button class="btn quiet small" data-act="vediDaCompl">Vedi tutte</button></div>` : ''}</details>`;
+}
+
+/* ---------- commessa da percorso cartella (schema «CLIENTE - COMUNE - Intervento») ---------- */
+const titoloCaso = s => String(s).toLowerCase().replace(/(^|[\s\-'’(])([a-zà-ù])/g, (m, a, b) => a + b.toUpperCase());
+const frase = s => { s = String(s).trim().toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+function tipoIntervento(s) {
+  const t = norm(s);
+  const R_ = [[/perizi|stima|valutazion/, 'Perizia / stima'], [/rilievo/, 'Rilievo'], [/direzione lavori|\bdl\b/, 'Direzione lavori'], [/energetic|cappotto|ecobonus|apeh?\b|\bape\b/, 'Riqualificazione energetica'],
+    [/nuova costruzione|nuova abitazione|ampliamento/, 'Nuova costruzione'], [/interni|interior|arredo/, 'Interior design'], [/\bcila\b|\bscia\b|permesso|sanatoria|condono|pratica/, 'Pratica edilizia'], [/consulenz/, 'Consulenza'],
+    [/ristruttur|rifacimento|bagno|cucina|manutenzion|restauro|risanamento|demolizion/, 'Ristrutturazione']];
+  for (const [re, x] of R_) if (re.test(t)) return x;
+  return '';
+}
+function analizzaPercorso(p) {
+  const seg = String(p || '').trim().replace(/^"|"$/g, '').split(/[\\/]+/).map(s => s.trim()).filter(Boolean);
+  if (!seg.length) return null;
+  const ultimo = seg[seg.length - 1], parti = ultimo.split(/\s+[-–]\s+/).map(s => s.trim()).filter(Boolean);
+  const anno = [...seg].reverse().find(s => /^(19|20)\d{2}$/.test(s)) || '';
+  const sopra = seg.length > 1 ? seg[seg.length - 2] : '', mContract = /^(.*?)\s*[-–]\s*contract$/i.exec(sopra);
+  const o = { cartella: seg.join('\\').replace(/^([A-Za-z]:)\\?/, '$1\\'), anno, cliente: '', comune: '', descrizione: '', impresa: mContract ? titoloCaso(mContract[1]) : '' };
+  if (/^[A-Za-z]:$/.test(seg[0])) o.cartella = seg[0] + '\\' + seg.slice(1).join('\\'); else if (/^\\\\/.test(p)) o.cartella = '\\\\' + seg.join('\\');
+  if (parti.length >= 3) { o.cliente = titoloCaso(parti[0]); o.comune = titoloCaso(parti[1]); o.descrizione = frase(parti.slice(2).join(' - ')); }
+  else if (parti.length === 2) { o.cliente = titoloCaso(parti[0]); o.descrizione = frase(parti[1]); }
+  else o.cliente = titoloCaso(parti[0]);
+  o.titolo = [o.cliente, o.comune, o.descrizione].filter(Boolean).join(' – ');
+  o.intervento = tipoIntervento(o.descrizione);
+  return o;
+}
+const chiaveNome = s => norm(s).replace(/[^a-z0-9]/g, '');
+const trovaContatto = nome => { const k = chiaveNome(nome); return k ? vivi('contatto').find(c => chiaveNome(nomeContatto(c)) === k || chiaveNome(c.v.ragione) === k || chiaveNome([c.v.cognome, c.v.nome].filter(Boolean).join(' ')) === k) : null; };
+function dlgDaCartella() {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog" novalidate><div class="dhead"><button type="button" class="btn quiet small" data-chiudi>Annulla</button><h3>Commessa da cartella</h3><button type="button" class="btn solid small" id="dcAvanti" disabled>Continua</button></div>
+   <div class="fld wide"><label class="f" for="dcPath">Percorso della cartella</label><textarea id="dcPath" rows="3" placeholder="Y:\\STUDIO_PURARCHITETTURA\\2026\\CLIENTE - COMUNE - Intervento"></textarea><small class="muted">Incolla il percorso copiato da Esplora risorse (barra dell'indirizzo). Schema letto: CLIENTE - COMUNE - Intervento; una cartella superiore «IMPRESA - CONTRACT» indica il committente.</small></div>
+   <div id="dcOut"></div></form>`;
+  const out = $('#dcOut'), btn = $('#dcAvanti'); let a = null;
+  const mostra = () => {
+    a = analizzaPercorso($('#dcPath').value); btn.disabled = !a || !a.cliente;
+    if (!a || !a.cliente) { out.innerHTML = ''; return; }
+    const cf = trovaContatto(a.cliente), im = a.impresa && trovaContatto(a.impresa);
+    out.innerHTML = `<div class="list">${riga('Titolo', esc(a.titolo))}${riga(a.impresa ? 'Cliente finale' : 'Cliente', esc(a.cliente) + (cf ? ' <small class="muted">già in rubrica</small>' : ''))}${a.impresa ? riga('Committente', esc(a.impresa) + (im ? ' <small class="muted">già in rubrica</small>' : '')) : ''}${riga('Comune', esc(a.comune) || '<span class="pos">non letto</span>')}${riga('Intervento', esc(a.intervento) || '<span class="pos">da scegliere</span>')}${riga('Anno', esc(a.anno))}</div>
+     ${!cf ? `<label class="chk"><input type="checkbox" id="dcNuovoCli" checked><span>Crea il contatto «${esc(a.cliente)}» (cliente privato)</span></label>` : ''}
+     ${a.impresa && !im ? `<label class="chk"><input type="checkbox" id="dcNuovaImp" checked><span>Crea il contatto «${esc(a.impresa)}» (azienda)</span></label>` : ''}
+     <p class="hint">Dopo «Continua» si apre la commessa già compilata: controlla e salva. Il CRM non legge i file della cartella, ne salva solo il percorso.</p>`;
+  };
+  $('#dcPath').oninput = mostra;
+  d.querySelector('[data-chiudi]').onclick = () => d.close();
+  btn.onclick = async () => {
+    if (!a) return;
+    let cf = trovaContatto(a.cliente), im = a.impresa ? trovaContatto(a.impresa) : null;
+    if (!cf && $('#dcNuovoCli')?.checked) cf = await salvaScheda('contatto', null, { tipo: 'Cliente privato', cognome: a.cliente, nome: '', note: `Creato dalla cartella ${a.cartella}` });
+    if (a.impresa && !im && $('#dcNuovaImp')?.checked) im = await salvaScheda('contatto', null, { tipo: 'Azienda', ragione: a.impresa, cognome: '', nome: '', note: 'Lavori in contract per lo studio' });
+    d.close();
+    const preset = { titolo: a.titolo, comune: a.comune, intervento: a.intervento, cartella: a.cartella };
+    if (a.impresa) { preset.cliente = im?.id || ''; preset.clienteFinale = cf?.id || ''; } else preset.cliente = cf?.id || '';
+    formScheda('commessa', null, preset);
+  };
+  d.showModal(); setTimeout(() => $('#dcPath').focus(), 50);
+}
+
+/* ---------- sposta ore fra commesse ---------- */
+function vSposta(el, id) {
+  const c = get(id);
+  if (!c) { el.innerHTML = head('Sposta ore', '', 'Indietro') + '<p class="empty">Commessa non trovata.</p>'; return; }
+  const ore = vivi('ore').filter(o => o.v.rif === id).sort((a, b) => (b.v.data || '').localeCompare(a.v.data || ''));
+  const dest = vivi('commessa').filter(x => x.id !== id && x.v.stato !== 'Chiusa').sort((a, b) => titoloScheda(a).localeCompare(titoloScheda(b), 'it'));
+  let h = head('Sposta ore', 'da ' + titoloScheda(c), 'Indietro');
+  h += `<p class="hint">Seleziona le righe da spostare e la commessa di destinazione. Fase, variante e task della commessa di partenza vengono tolti; data, minuti, descrizione e collaboratore restano.</p>`;
+  h += `<div class="fld"><label class="f" for="spDest">Sposta in</label><select id="spDest"><option value="">— scegli la commessa —</option>${dest.map(x => `<option value="${x.id}">${esc(titoloScheda(x))}</option>`).join('')}</select></div>`;
+  h += ore.length ? `<div class="btns"><button class="btn quiet small" data-act="spTutte">Seleziona tutte</button></div><div class="cards">${ore.map(o => `<label class="card sel"><input type="checkbox" class="spChk" value="${o.id}"><span class="c-main"><b>${esc(o.v.descrizione || o.v.attivita || 'Ore')}</b><small>${[dataBreve(o.v.data), esc(o.v.attivita || ''), esc(o.v.operatore || '')].filter(Boolean).join(' · ')}</small></span><span class="c-side"><b class="num">${fmtOre(oreDi(o))}</b></span></label>`).join('')}</div>
+    <div class="btns"><button class="btn solid" data-act="spEsegui">Sposta le righe selezionate</button></div>` : '<p class="empty">Nessuna ora registrata su questa commessa.</p>';
+  el.innerHTML = h;
+}
+async function eseguiSposta() {
+  const dest = $('#spDest').value, ids = [...document.querySelectorAll('.spChk:checked')].map(x => x.value);
+  if (!ids.length) { toast('Seleziona almeno una riga'); return; }
+  if (!dest) { toast('Scegli la commessa di destinazione'); return; }
+  for (const id of ids) await salvaScheda('ore', id, { rif: dest, fase: '', decisione: '', task: '' });
+  toast(`${ids.length} ${ids.length === 1 ? 'riga spostata' : 'righe spostate'} in ${titoloScheda(get(dest))}`, 4000);
+  location.hash = '#/s/' + dest; F.ctab = 'ore';
+}
+
+/* ---------- Oggi: chi sei su questo dispositivo ---------- */
+function boxMioNome() {
+  if (lsGet('mioNome', '') || lsGet('mioNomeNo', false)) return '';
+  return `<div class="timbra"><div><small>Questo dispositivo</small><b>Chi sei? Serve per timbrature, ore e task.</b></div><div class="btns"><select id="mnSel"><option value="">— scegli —</option>${liste().collaboratori.map(c => `<option${c === mioNome() ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="btn solid small" data-act="mnSalva">Salva</button><button class="btn quiet small" data-act="mnNo">Non ora</button></div></div>`;
+}
+function avvisiVis(l) { return COMP() ? l : l.filter(a => !/compenso|crediti|pagamenti|movimenti|maturato/i.test(a[1])); }
 
 </script>
 </body>
