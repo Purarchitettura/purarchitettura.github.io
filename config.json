@@ -1,6 +1,6 @@
 {
   "formato": 1,
-  "aggiornato": "2026-12-01",
+  "aggiornato": "2026-12-03",
   "sale": "purastrumenti/v1/",
   "gruppi": [
     {
@@ -23,6 +23,11 @@
       "gruppi": [
         "amministrazione"
       ]
+    },
+    {
+      "id": "c89d21058df1885bb95d2024a527309e02f3de385b974230f2767e04d81f2982",
+      "etichetta": "Nicola Barbazza",
+      "gruppi": []
     }
   ],
   "sezioni": [
