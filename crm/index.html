@@ -363,6 +363,22 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
 .ctab i.n{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--gold,#8a7a50);color:#fff;font-size:11px;line-height:18px;text-align:center}
 .quick .q-wide{grid-column:1/-1}
 
+.dashboard-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.dashboard-kpi{padding:14px;background:var(--surface);border:1px solid var(--line);color:var(--ink);display:grid;gap:6px;align-content:start}
+.dashboard-kpi strong{font-size:28px;font-weight:400;color:var(--gold)}
+.dashboard-kpi span{font-size:14px}
+.dashboard-panel{border:1px solid var(--line);background:var(--surface);padding:14px;min-width:0;margin:12px 0}
+.dashboard-panel h2{font-size:17px;font-weight:500;margin:0 0 10px}
+.dashboard-panel ul{list-style:none;padding:0;margin:0}
+.dashboard-panel li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.studio-table{overflow:auto;background:var(--surface);border:1px solid var(--line);margin-top:8px}
+.studio-table table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px;text-align:left}
+.studio-table th,.studio-table td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.studio-table th{background:var(--soft);font-weight:500}
+.studio-table tr:last-child td{border-bottom:0}
+.studio-table a{color:inherit;text-underline-offset:3px}
+.chips a.chip{text-decoration:none;display:inline-flex;align-items:center}
+@media(max-width:599px){.dashboard-kpis{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -388,7 +404,7 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
      ogni dispositivo scrive solo il proprio file (crm-<email>-<dispositivo>.json) e legge quelli degli altri,
      così due persone non si cancellano mai a vicenda le modifiche. Per ogni scheda vale la versione più recente.
    - Le eliminazioni sono "segnate" (non cancellate) e si propagano a tutti. */
-const APP_VERSION = '2.3 chiamate e mail · 03/12/2026';
+const APP_VERSION = '2.4 perizie · 09/12/2026';
 const CONFIG = {
   CLIENT_ID: '928829848704-58or7nc56lbmsmt2qhp8rblqfb302ihh.apps.googleusercontent.com',
   FOLDER_ID: '1om2EMMou_TlzvHtceYQoUyQWqKr0kskg', // cartella "CRM Purarchitettura - Dati" sul Drive dello studio
@@ -873,10 +889,10 @@ window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); }
 
 function render(soft) {
   const { v, id } = route();
-  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', presenza: 'altro', comunicazione: 'contatti' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste'].includes(v) ? 'altro' : v === 'sposta' ? 'commesse' : v;
+  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', perizia: 'altro', presenza: 'altro', comunicazione: 'contatti' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste', 'perizie'].includes(v) ? 'altro' : v === 'sposta' ? 'commesse' : v;
   $('#bnav').innerHTML = NAV.map(([k, l]) => `<button type="button" data-go="${k}" class="${k === navOn ? 'on' : ''}"${k === navOn ? ' aria-current="page"' : ''}>${svg(k)}<span>${l}</span>${k === 'oggi' && nRitardo() ? `<i>${nRitardo()}</i>` : ''}</button>`).join('');
   const y = window.scrollY;
-  const views = { sposta: vSposta, oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita, presenze: vPresenze, task: vTask, pannello: vPannello, liste: vListe };
+  const views = { sposta: vSposta, oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita, presenze: vPresenze, task: vTask, pannello: vPannello, liste: vListe, perizie: vPerizie };
   (views[v] || vOggi)($('#app'), id);
   Ui.statoSync();
   if (soft) window.scrollTo(0, y);
@@ -898,6 +914,7 @@ function card(r) {
   if (TIPI_ECO.includes(r.t)) return cardEco(r);
   if (r.t === 'presenza' || r.t === 'pratica') return cardStudio(r);
   if (r.t === 'comunicazione') return cardCom(r);
+  if (r.t === 'perizia') return cardPerizia(r);
   const v = r.v;
   if (r.t === 'contatto') return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(nomeContatto(r))}</b><small>${[v.tipo, v.ragione && (v.cognome || v.nome) ? v.ragione : '', v.comune].filter(Boolean).map(esc).join(' · ')}</small></span>${v.tel ? `<span class="c-side small">${esc(v.tel)}</span>` : ''}</a>`;
   if (r.t === 'richiesta') { const cl = get(v.cliente); const fu = v.followup && APERTE.includes(v.stato) ? `<span class="${v.followup <= oggi() ? 'pos' : ''}">richiamare ${dataBreve(v.followup)}</span>` : ''; return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', v.intervento ? esc(v.intervento) : '', fu].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, clsStato(v.stato))}${COMP() && v.importo !== '' && v.importo != null ? `<small>${eur(v.importo)}</small>` : ''}</span></a>`; }
@@ -1055,7 +1072,8 @@ function vScheda(el, id) {
   if (TIPI_ECO.includes(r.t)) h += vSchedaEco(r);
   if (r.t === 'presenza' || r.t === 'pratica') h += vSchedaStudio(r);
   if (r.t === 'comunicazione') h += vSchedaCom(r);
-  h += `<div class="btns"><button class="btn gold" data-modifica="${id}">Modifica</button><button class="btn quiet" data-act="elimina">Elimina</button></div>`;
+  if (r.t === 'perizia') h += vSchedaPerizia(r);
+  h += `<div class="btns">${r.t === 'perizia' ? `<button class="btn gold" data-psalva="${id}">Salva</button>` : `<button class="btn gold" data-modifica="${id}">Modifica</button>`}<button class="btn quiet" data-act="elimina">Elimina</button></div>`;
   h += `<p class="foot">Creata da ${esc(breveEmail(r.cby))} il ${new Date(r.c).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}${r.u !== r.c ? ` · modificata da ${esc(breveEmail(r.by))} il ${new Date(r.u).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</p>`;
   el.innerHTML = h;
 }
@@ -1070,7 +1088,7 @@ function vAltro(el) {
    ${riga('Modifiche da inviare', META.dirty ? 'sì' : 'no')}
    ${riga('Schede su questo dispositivo', `${n('contatto')} contatti · ${n('richiesta')} richieste · ${n('commessa')} commesse · ${n('attivita')} attività`)}</div>
    <div class="btns">${Auth.valid() ? '<button class="btn solid" data-act="sync">Sincronizza ora</button>' : '<button class="btn solid" data-act="accedi">Accedi con Google</button>'}${Auth.user ? '<button class="btn quiet" data-act="esci">Esci</button>' : ''}</div>`;
-  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pausa pranzo, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
+  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['perizie', 'Perizie', `${vivi('perizia').filter(p => statoPer(p) !== 'Conclusa').length} non concluse su ${vivi('perizia').length}`], ['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pausa pranzo, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="timbraOggi"${lsGet('timbraOggi', true) ? ' checked' : ''}><span>Mostra la timbratura nella pagina Oggi</span></label>`;
   h += `<h2 class="sec">Calendario Google</h2><p class="hint">Le attività con «Metti nel calendario» diventano appuntamenti in questo calendario.</p>
    <div class="fld"><select id="calSel"><option value="${esc(Cal.id())}">${esc(lsGet('calNome', Cal.id() === 'primary' ? 'Calendario personale' : Cal.id()))}</option></select></div>
@@ -1880,6 +1898,156 @@ function vSchedaCom(r) {
   h += `<div class="acts4">${tel.length > 5 && /^\+?\d+$/.test(tel) ? `<a class="act" href="tel:${esc(tel)}">Chiama</a>` : ''}${mail ? `<a class="act" href="mailto:${esc(mail)}?subject=${encodeURIComponent('Re: ' + (v.oggetto || ''))}">Rispondi</a>` : ''}${daRichiamare(r) ? `<button class="act" data-act="comFatta" data-id="${r.id}">Segna fatto</button>` : ''}<button class="act" data-nuovo="comunicazione" data-tipo="Telefonata effettuata" ${v.cliente ? `data-cliente="${v.cliente}"` : ''} ${v.rif ? `data-rif="${v.rif}"` : ''}>Registra seguito</button></div>`;
   return h;
 }
+
+
+/* ================= Perizie (versione 2.4) ================= */
+function tabellaPerizie(etichetta, colonne, righe) {
+  return `<div class="studio-table" tabindex="0" role="region" aria-label="${esc(etichetta)}"><table>
+    <thead><tr>${colonne.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${righe.map(r => `<tr>${r.map(c => `<td>${c === '' || c == null ? '—' : c}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+const nomeMeseP = mese => new Date(mese + '-15T12:00:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+/* ================= Perizie (create in automatico dagli appuntamenti del calendario Google) ================= */
+TIPI.perizia = { nome: 'Perizia', plur: 'Perizie' };
+LISTE.statoPerizia = ['Sopralluogo', 'Sospesa', 'In elaborazione', 'Conclusa'];
+CAMPI.perizia = [
+  { k: 'codice', l: 'Codice perizia', type: 'text', req: true, ph: 'es. REVS0000000000.00000' },
+  { k: 'luogo', l: 'Luogo', type: 'text', ph: 'es. Venezia' },
+  { k: 'cliente', l: 'Cliente', type: 'text', wide: true, ph: 'come scritto nell\'appuntamento' },
+  { k: 'data', l: 'Giorno del sopralluogo', type: 'date' },
+  { k: 'stato', l: 'Stato', type: 'select', opts: LISTE.statoPerizia, def: 'Sopralluogo' },
+  { k: 'documenti', l: 'Documenti pronti', type: 'check', def: false }
+];
+// colori degli stati: Sopralluogo bianco, Sospesa rosso, In elaborazione giallo, Conclusa verde; «Documenti pronti» è un'indicazione a parte (azzurra)
+const COLORI_PERIZIA = {
+  Sopralluogo: ['#ffffff', '#3d3d3d', '#b9b9b9'],
+  'In elaborazione': ['#fbe58a', '#5c4a00', '#e0c13c'],
+  Sospesa: ['#e45b4f', '#ffffff', '#c23b30'],
+  Conclusa: ['#5fae6b', '#ffffff', '#3f8c4b']
+};
+const statoPer = r => ['Da fare', 'Documenti pronti', ''].includes(r.v.stato || '') ? 'Sopralluogo' : r.v.stato;
+const docPronti = r => !!r.v.documenti || r.v.stato === 'Documenti pronti';
+const badgeDoc = () => '<span class="pill" style="background:#dbe9f7;color:#1f4e79;border:1px solid #8fb3d9">Documenti pronti</span>';
+const statoCompleto = r => badgePerizia(statoPer(r)) + (docPronti(r) ? ' ' + badgeDoc() : '');
+const badgePerizia = s => { const [bg, fg, bd] = COLORI_PERIZIA[s] || COLORI_PERIZIA.Sopralluogo; return `<span class="pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(s)}</span>`; };
+const titoloPerizia = v => [v.codice, v.luogo, v.cliente].map(x => String(x || '').trim()).filter(Boolean).join(' ') || v.titolo || 'Perizia';
+
+// il nome della perizia (usato in ricerca e intestazioni) si ricompone da codice, luogo e cliente
+const _salvaSchedaBase = salvaScheda;
+salvaScheda = async function (t, id, v) {
+  if (t === 'perizia') {
+    const prima = id && get(id), tutto = { ...(prima ? prima.v : {}), ...v };
+    if (tutto.codice || tutto.luogo || tutto.cliente) v = { ...v, titolo: titoloPerizia(tutto) };
+  }
+  return _salvaSchedaBase(t, id, v);
+};
+
+function cardPerizia(r) {
+  const v = r.v;
+  return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(titoloPerizia(v))}</b><small>${v.data ? 'sopralluogo ' + dataBreve(v.data) + ' · ' + dataIt(v.data) : 'sopralluogo senza data'}</small></span><span class="c-side">${statoCompleto(r)}</span></a>`;
+}
+// ore della perizia in quattro sezioni (ore decimali: «1,5» oppure «1:30»)
+const SEZIONI_ORE_PERIZIA = [['orePreliminare', 'Preliminare'], ['oreDocumenti', 'Preparazione documenti'], ['oreDueDiligence', 'Due diligence'], ['oreValutazione', 'Valutazione']];
+const leggiOrePerizia = t => { t = String(t || '').trim(); if (!t) return ''; let m = /^(\d{1,3}):([0-5]\d)$/.exec(t); if (m) return +m[1] + +m[2] / 60; m = /^\d{1,3}(?:[.,]\d{1,2})?$/.exec(t); return m ? +t.replace(',', '.') : NaN; };
+const mostraOrePerizia = h => h === '' || h == null ? '' : String(Math.round(+h * 100) / 100).replace('.', ',');
+const totaleOrePerizia = v => SEZIONI_ORE_PERIZIA.reduce((s, [k]) => s + (+v[k] || 0), 0);
+function vSchedaPerizia(r) {
+  const v = r.v, st = statoPer(r), id = r.id;
+  const campo = (k, l, val, extra = '') => `<div class="fld${extra.includes('wide') ? ' wide' : ''}"><label class="f" for="p_${k}">${esc(l)}</label><input id="p_${k}" name="${k}" ${/type=/.test(extra) ? '' : 'type="text"'} ${extra.replace('wide', '')} value="${esc(val ?? '')}"></div>`;
+  let h = `<div class="list">${riga('Stato', badgePerizia(st))}${riga('Documenti', docPronti(r) ? badgeDoc() : 'non ancora pronti')}</div>`;
+  h += `<h2 class="sec">Cambia stato</h2><div class="chips">${LISTE.statoPerizia.map(s => { const [bg, fg, bd] = COLORI_PERIZIA[s]; const on = st === s; return `<button class="chip${on ? ' on' : ''}" data-pstato="${esc(s)}" data-id="${id}" style="background:${on ? bg : '#fff'};color:${on ? fg : 'inherit'};border:${on ? 2 : 1}px solid ${bd}">${esc(s)}</button>`; }).join('')}</div>`;
+  h += `<div class="btns"><button class="btn ${docPronti(r) ? 'quiet' : 'solid'}" data-pdoc="${docPronti(r) ? '' : '1'}" data-id="${id}">${docPronti(r) ? 'Togli «Documenti pronti»' : '✓ Segna documenti pronti'}</button></div>`;
+  h += `<form id="pform" data-id="${id}"><h2 class="sec">Dati della perizia</h2><div class="fgrid flat">
+    ${campo('codice', 'Codice perizia', v.codice)}${campo('luogo', 'Luogo', v.luogo)}${campo('cliente', 'Cliente', v.cliente, 'wide')}${campo('data', 'Giorno del sopralluogo', v.data, 'type="date"')}</div>
+    <h2 class="sec">Ore</h2><div class="fgrid flat">${SEZIONI_ORE_PERIZIA.map(([k, l]) => campo(k, l + ' (ore)', mostraOrePerizia(v[k]), 'type="text" inputmode="decimal" placeholder="es. 1,5 oppure 1:30"')).join('')}</div>
+    <p class="hint">Totale ore: <b id="p_tot">${fmtOre(totaleOrePerizia(v))}</b></p></form>`;
+  if ([v.codice, v.luogo, v.cliente].some(x => !x || x === 'DA FORNIRE')) h += `<div class="avvisi"><div class="avv warn">Manca un dato che l'appuntamento non riportava: completalo qui sopra e premi «Salva».</div></div>`;
+  return h;
+}
+document.addEventListener('submit', e => { if (e.target.id === 'pform') { e.preventDefault(); document.querySelector('[data-psalva]')?.click(); } });
+document.addEventListener('input', e => {
+  const f = e.target.closest('#pform'); if (!f) return;
+  const tot = SEZIONI_ORE_PERIZIA.reduce((s, [k]) => { const x = leggiOrePerizia(f.elements[k].value); return s + (Number.isFinite(x) ? +x || 0 : 0); }, 0);
+  const t = document.getElementById('p_tot'); if (t) t.textContent = fmtOre(tot);
+});
+// codice bancario: le cinque cifre dopo il punto finale del codice perizia
+const codiceBanca = r => { const m = /\.(\d{5})$/.exec(String(r.v.codice || '').trim()); return m ? m[1] : ''; };
+const nomeBanca = c => c ? 'Codice ' + c : 'Senza codice bancario';
+const meseDi = r => (r.v.data || '').slice(0, 7);
+const tabPerizie = att => `<div class="chips">${[['', 'Elenco'], ['ore', 'Riepilogo ore'], ['banche', 'Per codice bancario']].map(([k, t]) => `<a class="chip${att === k ? ' on' : ''}" href="#/perizie${k ? '/' + k : ''}">${t}</a>`).join('')}</div>`;
+const barra = (n, max, col) => `<span style="display:inline-block;height:10px;width:${max ? Math.max(2, Math.round(n / max * 140)) : 0}px;background:${col};vertical-align:middle;margin-right:6px"></span>`;
+function filtroPeriodoPerizie(tutte) {
+  const mesi = [...new Set(tutte.map(meseDi).filter(Boolean))].sort().reverse(), anni = [...new Set(mesi.map(m => m.slice(0, 4)))];
+  if (F.periodoP && ![...mesi, ...anni].includes(F.periodoP)) F.periodoP = '';
+  const sel = `<label class="f" for="periodoP">Periodo del sopralluogo</label><select id="periodoP"><option value="">Tutto</option>${anni.map(a => `<option value="${a}"${F.periodoP === a ? ' selected' : ''}>Anno ${a}</option>`).join('')}${mesi.map(m => `<option value="${m}"${F.periodoP === m ? ' selected' : ''}>${esc(nomeMeseP(m))}</option>`).join('')}</select>`;
+  return { l: tutte.filter(r => !F.periodoP || (r.v.data || '').startsWith(F.periodoP)), sel };
+}
+function vPerizieOre(el, tutte) {
+  const { l, sel } = filtroPeriodoPerizie(tutte);
+  const COL = ['#84754e', '#426b5f', '#546c91', '#93624c'];
+  const tot = SEZIONI_ORE_PERIZIA.map(([k]) => l.reduce((s, r) => s + (+r.v[k] || 0), 0)), totale = tot.reduce((a, b) => a + b, 0);
+  const conOre = l.filter(r => totaleOrePerizia(r.v) > 0);
+  let h = `<div style="max-width:320px;margin:6px 0 10px">${sel}</div>`;
+  h += `<div class="dashboard-kpis">${SEZIONI_ORE_PERIZIA.map(([, lab], i) => `<div class="dashboard-kpi"><strong>${fmtOre(tot[i])}</strong><span>${esc(lab)}</span></div>`).join('')}<div class="dashboard-kpi"><strong>${fmtOre(totale)}</strong><span>Totale ore</span></div><div class="dashboard-kpi"><strong>${conOre.length ? fmtOre(totale / conOre.length) : '—'}</strong><span>Media per perizia con ore (${conOre.length} su ${l.length})</span></div></div>`;
+  const max = Math.max(...tot, 0);
+  h += `<section class="dashboard-panel"><h2>Ripartizione per sezione</h2><ul>${SEZIONI_ORE_PERIZIA.map(([, lab], i) => `<li><span>${barra(tot[i], max, COL[i])}${esc(lab)}</span><b>${fmtOre(tot[i])}${totale ? ' · ' + fmt(tot[i] / totale * 100, 1) + '%' : ''}</b></li>`).join('')}</ul></section>`;
+  const righe = conOre.sort((a, b) => totaleOrePerizia(b.v) - totaleOrePerizia(a.v)).map(r => [`<a href="#/s/${encodeURIComponent(r.id)}">${esc(r.v.codice || 'DA FORNIRE')}</a>`, esc(r.v.luogo || ''), esc(r.v.cliente || ''), ...SEZIONI_ORE_PERIZIA.map(([k]) => +r.v[k] ? fmtOre(+r.v[k]) : '—'), `<b>${fmtOre(totaleOrePerizia(r.v))}</b>`]);
+  if (righe.length) righe.push(['<b>Totale</b>', '', '', ...tot.map(x => `<b>${fmtOre(x)}</b>`), `<b>${fmtOre(totale)}</b>`]);
+  h += `<h2 class="sec">Ore per perizia</h2>` + (righe.length ? tabellaPerizie('Ore per perizia', ['Codice', 'Luogo', 'Cliente', ...SEZIONI_ORE_PERIZIA.map(([, x]) => x), 'Totale'], righe) : '<p class="empty">Nessuna ora inserita nelle perizie di questo periodo. Le ore si inseriscono dentro ogni perizia.</p>');
+  el.innerHTML += h;
+}
+function vPerizieBanche(el, tutte) {
+  const { l, sel } = filtroPeriodoPerizie(tutte);
+  const g = new Map(); for (const r of l) { const c = codiceBanca(r); (g.get(c) || g.set(c, []).get(c)).push(r); }
+  const ks = [...g.keys()].sort((a, b) => g.get(b).length - g.get(a).length || (a || 'z').localeCompare(b || 'z'));
+  const max = Math.max(0, ...ks.map(k => g.get(k).length));
+  let h = `<div style="max-width:320px;margin:6px 0 10px">${sel}</div>`;
+  h += `<div class="dashboard-kpis"><div class="dashboard-kpi"><strong>${l.length}</strong><span>Perizie nel periodo</span></div><div class="dashboard-kpi"><strong>${ks.filter(Boolean).length}</strong><span>Codici bancari diversi</span></div><div class="dashboard-kpi"><strong>${(g.get('') || []).length}</strong><span>Perizie senza codice bancario</span></div></div>`;
+  const righe = ks.map(k => { const x = g.get(k), ore = x.reduce((s, r) => s + totaleOrePerizia(r.v), 0), conOre = x.filter(r => totaleOrePerizia(r.v) > 0).length;
+    return [`<a href="#/perizie" data-pbanca="${esc(k || '-')}">${esc(nomeBanca(k))}</a>`, `${barra(x.length, max, '#84754e')}${x.length}`, ...LISTE.statoPerizia.map(s => x.filter(r => statoPer(r) === s).length || '—'), x.filter(docPronti).length || '—', ore ? fmtOre(ore) : '—', conOre ? fmtOre(ore / conOre) : '—']; });
+  h += `<h2 class="sec">Perizie per codice bancario</h2>` + (righe.length ? tabellaPerizie('Perizie per codice bancario', ['Codice bancario', 'Perizie', ...LISTE.statoPerizia, 'Documenti pronti', 'Ore totali', 'Media ore'], righe) : '<p class="empty">Nessuna perizia nel periodo.</p>');
+  h += `<p class="hint">Il codice bancario sono le cinque cifre dopo il punto nel codice della perizia (es. REVS0000000000.<b>00000</b>). I codici senza punto finale, come 000000000, finiscono in «Senza codice bancario». Tocca un codice per vedere l'elenco delle sue perizie.</p>`;
+  el.innerHTML += h;
+}
+function vPerizie(el, sub) {
+  const tutte = vivi('perizia');
+  el.innerHTML = head('Perizie', `${tutte.length} perizie · nuove perizie con il pulsante +`) + tabPerizie(sub === 'ore' || sub === 'banche' ? sub : '');
+  if (sub === 'ore') return vPerizieOre(el, tutte);
+  if (sub === 'banche') return vPerizieBanche(el, tutte);
+  if (F.statoP === undefined || F.statoP === 'Da fare' || F.statoP === 'Documenti pronti') F.statoP = 'aperte';
+  const filtro = r => (F.bancaP == null || F.bancaP === '' || (F.bancaP === '-' ? !codiceBanca(r) : codiceBanca(r) === F.bancaP)) && (F.statoP === 'tutte' ? true : F.statoP === 'aperte' ? statoPer(r) !== 'Conclusa' : F.statoP === 'documenti' ? docPronti(r) : statoPer(r) === F.statoP);
+  const l = tutte.filter(filtro).sort((a, b) => (b.v.data || '').localeCompare(a.v.data || '') || (a.v.codice || '').localeCompare(b.v.codice || ''));
+  const conta = s => tutte.filter(r => statoPer(r) === s).length;
+  let h = `<div class="chips">${[['aperte', 'Non concluse'], ...LISTE.statoPerizia.map(s => [s, `${s} (${conta(s)})`]), ['documenti', `Documenti pronti (${tutte.filter(docPronti).length})`], ['tutte', 'Tutte']].map(([k, t]) => `<button class="chip${F.statoP === k ? ' on' : ''}" data-f="statoP" data-val="${esc(k)}">${esc(t)}</button>`).join('')}</div>`;
+  if (F.bancaP) h += `<p class="hint">Solo ${esc(nomeBanca(F.bancaP === '-' ? '' : F.bancaP))} · <a href="#/perizie" data-pbanca="">mostra tutti i codici</a></p>`;
+  const cella = x => esc(x || 'DA FORNIRE');
+  h += l.length ? tabellaPerizie('Perizie', ['Codice', 'Luogo', 'Cliente', 'Sopralluogo', 'Stato'], l.map(r => [
+    `<a href="#/s/${encodeURIComponent(r.id)}">${cella(r.v.codice)}</a>`, cella(r.v.luogo), cella(r.v.cliente),
+    r.v.data ? dataIt(r.v.data) : 'DA FORNIRE', statoCompleto(r)
+  ])) : '<p class="empty">Nessuna perizia con questi filtri.</p>';
+  el.innerHTML += h + fab('perizia');
+}
+document.addEventListener('change', e => { if (e.target.id === 'periodoP') { F.periodoP = e.target.value; render(true); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-pbanca]'); if (!b) return; F.bancaP = b.dataset.pbanca; if (F.bancaP) F.statoP = 'tutte'; if (location.hash === '#/perizie') { e.preventDefault(); render(true); } });
+document.addEventListener('click', async e => {
+  const sv = e.target.closest('[data-psalva]');
+  if (sv) {
+    e.preventDefault();
+    const f = document.getElementById('pform'); if (!f) return;
+    const val = k => String(f.elements[k].value || '').trim(), nv = { codice: val('codice'), luogo: val('luogo'), cliente: val('cliente'), data: val('data') };
+    if (!nv.codice) { toast('Il codice della perizia è obbligatorio'); f.elements.codice.focus(); return; }
+    for (const [k, l] of SEZIONI_ORE_PERIZIA) { const x = leggiOrePerizia(f.elements[k].value); if (Number.isNaN(x)) { toast(`Ore «${l}» non valide: scrivi ad esempio 1,5 oppure 1:30`); f.elements[k].focus(); return; } nv[k] = x === '' ? '' : Math.round(x * 100) / 100; }
+    await salvaScheda('perizia', sv.dataset.psalva, nv);
+    toast('Perizia salvata'); render(true); return;
+  }
+  const d = e.target.closest('[data-pdoc]');
+  if (d) { e.preventDefault(); const r = get(d.dataset.id), v = { documenti: !!d.dataset.pdoc }; if (r && r.v.stato === 'Documenti pronti') v.stato = 'Sopralluogo'; await salvaScheda('perizia', d.dataset.id, v); toast(v.documenti ? 'Documenti pronti' : 'Documenti non ancora pronti'); render(true); return; }
+  const b = e.target.closest('[data-pstato]'); if (!b) return;
+  e.preventDefault();
+  await salvaScheda('perizia', b.dataset.id, { stato: b.dataset.pstato });
+  toast('Stato: ' + b.dataset.pstato); render(true);
+});
 
 </script>
 </body>
