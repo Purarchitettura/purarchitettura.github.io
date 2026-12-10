@@ -363,16 +363,65 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
 .ctab i.n{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--gold,#8a7a50);color:#fff;font-size:11px;line-height:18px;text-align:center}
 .quick .q-wide{grid-column:1/-1}
 
+
+
+.dashboard-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.dashboard-kpi{padding:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink);display:grid;gap:6px;align-content:start}
+.dashboard-kpi strong{font-size:28px;font-weight:400;color:var(--gold)}
+.dashboard-kpi span{font-size:14px}
+.dashboard-kpi:hover,.dashboard-kpi:focus-visible{border-color:var(--gold)}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.dashboard-panel{border:1px solid var(--line);background:var(--surface);padding:14px;min-width:0}
+.dashboard-panel h2{font-size:17px;font-weight:500;margin:0 0 10px}
+.dashboard-panel ul{list-style:none;padding:0;margin:0 0 12px}
+.dashboard-panel li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap;overflow-wrap:anywhere}
+.studio-table{overflow:auto;background:var(--surface);border:1px solid var(--line)}
+.studio-table table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px;text-align:left}
+.studio-table th,.studio-table td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.studio-table th{background:var(--soft);font-weight:500}
+.studio-table tr:last-child td{border-bottom:0}
+.studio-table td:first-child{min-width:170px}
+.studio-table a,.dashboard-panel a:not(.btn){color:inherit;text-underline-offset:3px}
+.chips a.chip{text-decoration:none;display:inline-flex;align-items:center}
+@media(max-width:599px){
+ .bnav{grid-template-columns:repeat(9,minmax(64px,1fr));overflow-x:auto}
+ .bnav button{font-size:10px;letter-spacing:0}
+ .dashboard-grid,.dashboard-kpis{grid-template-columns:1fr}
+ .dashboard-kpi{grid-template-columns:46px 1fr;align-items:center}
+}
+@media screen and (min-width:600px){
+ body{padding-left:148px}
+ .bnav{top:0;bottom:0;right:auto;width:148px;display:flex;flex-direction:column;gap:5px;margin:0;padding:16px 8px;max-width:none;border:0;border-right:1px solid var(--line);overflow:auto}
+ .bnav button{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;padding:6px 8px;font-size:13px;border-radius:4px;text-align:left}
+ .bnav button.on{background:var(--gold-soft);color:var(--ink)}
+ .bnav svg{width:20px;height:20px;flex-shrink:0}
+ .bnav i{position:static}
+ .wrap{max-width:1320px}
+}
+
+.dashboard-ore{grid-column:1/-1}
+.dashboard-ore select{max-width:100%;margin-bottom:8px}
+.ore-grafico{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.ore-grafico>div:not(.ore-torta){flex:1;min-width:min(100%,240px)}
+.ore-torta{width:142px;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);flex:none}
+.ore-colore{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.crm-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.crm-cal>b{text-align:center;font-size:12px;padding:5px 0}
+.crm-cal>a{min-height:44px;display:flex;justify-content:space-between;align-items:start;gap:2px;padding:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}
+.crm-cal>a[aria-current]{background:var(--gold-soft);border-color:var(--gold)}
+.crm-cal small{color:var(--gold);font-weight:bold}
+.calendario .bnav{overflow:auto}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#/oggi" aria-label="Oggi">
+    <a class="brand" href="#/dashboard" aria-label="Dashboard">
       <svg class="mark" viewBox="72 75 435 407" aria-hidden="true"><rect x="72" y="75" width="435" height="407" fill="#84754e"/><polygon points="290,75 507,482 72,482" fill="#fff"/><polygon points="290,277 397,482 180,482" fill="#84754e"/></svg>
       <span class="word"><b>CRM <span>Purarchitettura</span></b><small>Clienti · preventivi · commesse</small></span>
     </a>
     <a class="btn quiet small" href="../" title="Torna a PuraStrumenti">Strumenti</a>
+    
   </div>
 </header>
 <main class="wrap" id="app"><p class="muted" style="padding:30px 0">Caricamento…</p></main>
@@ -388,7 +437,7 @@ b.num{font-weight:400;font-size:16px;color:var(--gold);font-variant-numeric:tabu
      ogni dispositivo scrive solo il proprio file (crm-<email>-<dispositivo>.json) e legge quelli degli altri,
      così due persone non si cancellano mai a vicenda le modifiche. Per ogni scheda vale la versione più recente.
    - Le eliminazioni sono "segnate" (non cancellate) e si propagano a tutti. */
-const APP_VERSION = '2.3 chiamate e mail · 03/12/2026';
+const APP_VERSION = '2.5 · 09/12/2026';
 const CONFIG = {
   CLIENT_ID: '928829848704-58or7nc56lbmsmt2qhp8rblqfb302ihh.apps.googleusercontent.com',
   FOLDER_ID: '1om2EMMou_TlzvHtceYQoUyQWqKr0kskg', // cartella "CRM Purarchitettura - Dati" sul Drive dello studio
@@ -402,16 +451,17 @@ const TIPI = {
   commessa: { nome: 'Commessa', plur: 'Commesse' },
   attivita: { nome: 'Attività', plur: 'Attività' }
 };
+const optsListaTardiva = k => v => optsLista(k)(v);
 const LISTE = {
   tipoContatto: ['Cliente privato', 'Azienda', 'Impresa edile', 'Fornitore', 'Professionista', 'Ente pubblico', 'Amministratore condominio', 'Altro'],
   fonte: ['Passaparola', 'Sito web', 'Social', 'Cliente precedente', 'Impresa', 'Professionista', 'Evento', 'Altro'],
   intervento: ['Ristrutturazione', 'Nuova costruzione', 'Riqualificazione energetica', 'Interior design', 'Pratica edilizia', 'Perizia / stima', 'Direzione lavori', 'Rilievo', 'Consulenza', 'Altro'],
-  statoRichiesta: ['Nuova', 'Sopralluogo', 'Preventivo da fare', 'Preventivo inviato', 'Accettata', 'Persa', 'Sospesa'],
+  statoRichiesta: ['Nuova', 'Incontro fatto', 'Sopralluogo', 'Preventivo da fare', 'Preventivo inviato', 'Accettata', 'Persa', 'Sospesa'],
   faseCommessa: ['Avvio', 'Rilievo', 'Progetto preliminare', 'Progetto definitivo', 'Pratica edilizia', 'Progetto esecutivo', 'Cantiere / DL', 'Fine lavori', 'Chiusa'],
   statoCommessa: ['Attiva', 'Sospesa', 'Chiusa'],
   tipoAttivita: ['Da fare', 'Telefonata', 'Email', 'Incontro', 'Sopralluogo', 'Scadenza']
 };
-const APERTE = ['Nuova', 'Sopralluogo', 'Preventivo da fare', 'Preventivo inviato'];
+const APERTE = ['Nuova', 'Incontro fatto', 'Sopralluogo', 'Preventivo da fare', 'Preventivo inviato'];
 
 /* ---------- utilità ---------- */
 const $ = s => document.querySelector(s);
@@ -459,6 +509,7 @@ async function salvaScheda(t, id, v) {
   const prima = id && R.get(id);
   const now = Date.now(), me = Auth.user?.email || 'questo dispositivo';
   const r = prima ? { ...prima, v: { ...prima.v, ...v }, u: now, by: me, dev: DEV } : { id: uid(), t, v, c: now, cby: me, u: now, by: me, dev: DEV, del: false };
+  if (prima && prima.su >= prima.u) { r.base = prima.v; r.baseU = prima.u; } // prima modifica dopo l'ultima sincronizzazione: si ricorda da quale versione si parte
   R.set(r.id, r); await DB.put('rec', r);
   META.dirty = true; salvaMeta(); Sync.presto();
   return r;
@@ -620,11 +671,13 @@ const Cal = {
   }
 };
 
+
 /* ---------- relazioni tra schede ---------- */
 function nomeContatto(c) { if (!c) return ''; const v = c.v; return v.ragione || [v.cognome, v.nome].filter(Boolean).join(' ') || v.email || 'Senza nome'; }
 function titoloScheda(r) {
   if (!r) return '';
   if (r.t === 'contatto') return nomeContatto(r);
+  if (r.t === 'partecipante') { const c = get(r.v.contatto); return [r.v.ruolo, c ? nomeContatto(c) : ''].filter(Boolean).join(': ') || 'Partecipante'; }
   if (r.t === 'commessa') return [r.v.codice, r.v.titolo].filter(Boolean).join(' · ') || 'Commessa';
   if (r.t === 'decisione') return [r.v.num, r.v.titolo].filter(Boolean).join(' · ') || 'Variante';
   if (r.t === 'ore') return r.v.descrizione || r.v.attivita || 'Ore';
@@ -803,7 +856,17 @@ const CAMPI = {
     { k: 'importo', l: 'Importo preventivo (€)', type: 'money' }, { k: 'dataInvio', l: 'Preventivo inviato il', type: 'date' },
     { k: 'indirizzo', l: 'Indirizzo immobile', type: 'text' }, { k: 'comune', l: 'Comune', type: 'text' },
     { k: 'resp', l: 'Referente studio', type: 'persona', def: () => Auth.user?.email || '' },
-    { k: 'motivo', l: 'Motivo (se persa o sospesa)', type: 'text', wide: true },
+    { k: 'canale', l: 'Canale di provenienza', type: 'select', opts: ['', ...LISTE.fonte], hint: 'Se vuoto vale «Come ci ha conosciuto» del contatto' },
+    { k: 'segnalatore', l: 'Segnalato da', type: 'picker', tipi: ['contatto'], wide: true, hint: 'Impresa, tecnico, fornitore o cliente che ha portato il lavoro' },
+    { k: 'budget', l: 'Budget indicativo del cliente (€)', type: 'money' }, { k: 'tempi', l: 'Tempistiche desiderate', type: 'text', ph: 'es. lavori entro l\'estate 2027' },
+    { k: 'dataIncontro', l: 'Primo incontro il', type: 'date' }, { k: 'decisori', l: 'Chi decide', type: 'text', ph: 'es. entrambi i coniugi, il CdA' },
+    { k: 'brief', l: 'Sintesi del brief e del sito', type: 'textarea', wide: true },
+    { k: 'prossimo', l: 'Prossimo passo', type: 'text', wide: true },
+    { k: 'criterio', l: 'Criterio del compenso', type: 'select', opts: ['', 'A corpo', 'Parametri DM 17/06/2016', 'Percentuale sui lavori', 'A ore / vacazione', 'Misto'] },
+    { k: 'ambito', l: 'Ambito della proposta', type: 'textarea', wide: true, ph: 'prestazioni incluse ed escluse' },
+    { k: 'dataDecisione', l: 'Decisione del cliente il', type: 'date' },
+    { k: 'motivoPersa', l: 'Motivo (se persa o sospesa)', type: 'dyn', opts: optsListaTardiva('motiviPersa') },
+    { k: 'motivo', l: 'Dettagli sul motivo', type: 'text', wide: true },
     { k: 'note', l: 'Note', type: 'textarea', wide: true }
   ],
   commessa: [
@@ -842,11 +905,15 @@ const ICO = {
   richieste: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/>',
   commesse: '<path d="M3.5 20.5h17M5.5 20.5V10l6.5-5 6.5 5v10.5M10 20.5v-5h4v5"/>',
   altro: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
+  perizie: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+  calendario: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 10h16"/>',
+  dashboard: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
+  pratiche: '<path d="M5 6h6l2 2h6v11H5z"/><path d="M8 12h8m-8 3h6"/>',
   cerca: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
   piu: '<path d="M12 5v14M5 12h14"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
-const NAV = [['oggi', 'Oggi'], ['commesse', 'Commesse'], ['contatti', 'Contatti'], ['richieste', 'Richieste'], ['altro', 'Altro']];
+const NAV = [['dashboard', 'Dashboard'], ['oggi', 'Oggi'], ['commesse', 'Commesse'], ['contatti', 'Contatti'], ['richieste', 'Richieste'], ['pratiche', 'Pratiche'], ['perizie', 'Perizie'], ['calendario', 'Calendario'], ['altro', 'Altro']];
 const F = { q: '', tipoC: '', statoR: 'aperte', statoC: 'Attiva', cq: '', mostraFatte: false };
 
 const Ui = {
@@ -867,25 +934,29 @@ const Ui = {
   }
 };
 
-function route() { const h = location.hash.replace(/^#\/?/, ''); const [a, b] = h.split('/'); return { v: a || 'oggi', id: b }; }
+function route() { const h = location.hash.replace(/^#\/?/, ''); const [a, b] = h.split('/'); return { v: a || 'dashboard', id: b }; }
 function vai(h) { if (location.hash === '#/' + h) render(); else location.hash = '#/' + h; }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
 function render(soft) {
   const { v, id } = route();
-  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', presenza: 'altro', comunicazione: 'contatti' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste'].includes(v) ? 'altro' : v === 'sposta' ? 'commesse' : v;
+  if (v === 'commesse' && id === 'attive') {
+    F.statoC = 'Attiva';
+    history.replaceState(history.state, '', '#/commesse');
+  }
+  const navOn = v === 's' ? (({ contatto: 'contatti', richiesta: 'richieste', commessa: 'commesse', attivita: 'oggi', decisione: 'commesse', ore: 'commesse', fase: 'commesse', costo: 'commesse', fattura: 'commesse', movimento: 'commesse', pratica: 'commesse', partecipante: 'commesse', perizia: 'perizie', presenza: 'altro', comunicazione: 'contatti' })[R.get(id)?.t] || 'oggi') : v === 'cerca' ? 'oggi' : ['presenze', 'task', 'pannello', 'liste', 'statistiche'].includes(v) ? 'altro' : v === 'sposta' ? 'commesse' : v;
   $('#bnav').innerHTML = NAV.map(([k, l]) => `<button type="button" data-go="${k}" class="${k === navOn ? 'on' : ''}"${k === navOn ? ' aria-current="page"' : ''}>${svg(k)}<span>${l}</span>${k === 'oggi' && nRitardo() ? `<i>${nRitardo()}</i>` : ''}</button>`).join('');
   const y = window.scrollY;
-  const views = { sposta: vSposta, oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita, presenze: vPresenze, task: vTask, pannello: vPannello, liste: vListe };
-  (views[v] || vOggi)($('#app'), id);
+  const views = { dashboard: vDashboard, pratiche: vPratiche, perizie: vPerizie, calendario: vCalendario, sposta: vSposta, oggi: vOggi, contatti: vContatti, richieste: vRichieste, commesse: vCommesse, altro: vAltro, s: vScheda, cerca: vCerca, attivita: vAttivita, presenze: vPresenze, task: vTask, pannello: vPannello, liste: vListe, statistiche: vStatistiche };
+  (views[v] || vDashboard)($('#app'), id);
   Ui.statoSync();
   if (soft) window.scrollTo(0, y);
 }
 const head = (titolo, sotto = '', back = '') => `<div class="phead">${back ? `<button class="back" data-back>‹ ${esc(back)}</button>` : ''}<div class="ph-row"><h1>${esc(titolo)}</h1><button class="iconbtn" data-go="cerca" aria-label="Cerca">${svg('cerca')}</button></div>${sotto ? `<p>${sotto}</p>` : ''}<div id="sync" class="sync" hidden></div></div>`;
-const fab = t => `<button class="fab" data-nuovo="${t}" aria-label="Nuovo">${svg('piu')}</button>`;
+let fab = t => `<button class="fab" data-nuovo="${t}" aria-label="Nuovo">${svg('piu')}</button>`;
 const nRitardo = () => vivi('attivita').filter(a => !a.v.fatto && a.v.data && a.v.data < oggi()).length;
 const pill = (t, cls = '') => `<span class="pill ${cls}">${esc(t)}</span>`;
-const clsStato = s => ({ Nuova: 'gold', Sopralluogo: 'gold', 'Preventivo da fare': 'err', 'Preventivo inviato': 'gold', Accettata: 'ok', Persa: 'muted', Sospesa: 'muted', Attiva: 'ok', Chiusa: 'muted' })[s] || '';
+const clsStato = s => ({ Nuova: 'gold', 'Incontro fatto': 'gold', Sopralluogo: 'gold', 'Preventivo da fare': 'err', 'Preventivo inviato': 'gold', Accettata: 'ok', Persa: 'muted', Sospesa: 'muted', Attiva: 'ok', Chiusa: 'muted' })[s] || '';
 
 /* righe */
 function rigaAttivita(a) {
@@ -898,6 +969,8 @@ function card(r) {
   if (TIPI_ECO.includes(r.t)) return cardEco(r);
   if (r.t === 'presenza' || r.t === 'pratica') return cardStudio(r);
   if (r.t === 'comunicazione') return cardCom(r);
+  if (r.t === 'partecipante') return cardPartecipante(r);
+  if (r.t === 'perizia') return cardPerizia(r);
   const v = r.v;
   if (r.t === 'contatto') return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(nomeContatto(r))}</b><small>${[v.tipo, v.ragione && (v.cognome || v.nome) ? v.ragione : '', v.comune].filter(Boolean).map(esc).join(' · ')}</small></span>${v.tel ? `<span class="c-side small">${esc(v.tel)}</span>` : ''}</a>`;
   if (r.t === 'richiesta') { const cl = get(v.cliente); const fu = v.followup && APERTE.includes(v.stato) ? `<span class="${v.followup <= oggi() ? 'pos' : ''}">richiamare ${dataBreve(v.followup)}</span>` : ''; return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(v.titolo)}</b><small>${[cl ? esc(nomeContatto(cl)) : '', v.intervento ? esc(v.intervento) : '', fu].filter(Boolean).join(' · ')}</small></span><span class="c-side">${pill(v.stato, clsStato(v.stato))}${COMP() && v.importo !== '' && v.importo != null ? `<small>${eur(v.importo)}</small>` : ''}</span></a>`; }
@@ -967,7 +1040,7 @@ function vRichieste(el) {
   const anno = String(new Date().getFullYear()), annoR = tutte.filter(r => (r.v.data || '').startsWith(anno));
   const acc = annoR.filter(r => r.v.stato === 'Accettata').length, chiuse = annoR.filter(r => r.v.stato === 'Accettata' || r.v.stato === 'Persa').length;
   let h = head('Richieste', 'Contatti in arrivo e preventivi');
-  h += `<div class="tiles">${['Nuova', 'Sopralluogo', 'Preventivo da fare', 'Preventivo inviato'].map(s => { const l = tutte.filter(r => r.v.stato === s); return `<div class="tile"><small>${s}</small><b>${l.length}</b><span>${COMP() && sum(l) ? eur(sum(l)) : '&nbsp;'}</span></div>`; }).join('')}</div>`;
+  h += `<div class="tiles">${['Nuova', 'Incontro fatto', 'Sopralluogo', 'Preventivo da fare', 'Preventivo inviato'].map(s => { const l = tutte.filter(r => r.v.stato === s); return `<div class="tile"><small>${s}</small><b>${l.length}</b><span>${COMP() && sum(l) ? eur(sum(l)) : '&nbsp;'}</span></div>`; }).join('')}</div>`;
   if (chiuse) h += `<p class="hint">${anno}: ${acc} accettate su ${chiuse} concluse (${Math.round(acc / chiuse * 100)}%)${COMP() ? ` · preventivi in attesa ${eur(sum(inviati)) || '€ 0'}` : ''}</p>`;
   h += `<div class="chips">${[['aperte', 'Aperte'], ['Accettata', 'Accettate'], ['Persa', 'Perse/sospese'], ['tutte', 'Tutte']].map(([k, l]) => `<button class="chip${F.statoR === k ? ' on' : ''}" data-f="statoR" data-val="${k}">${l}</button>`).join('')}</div>`;
   el.innerHTML = h + lista(arr, tutte.length ? 'Nessuna richiesta in questo elenco.' : 'Nessuna richiesta. Tocca + quando arriva un nuovo contatto.') + fab('richiesta');
@@ -985,7 +1058,7 @@ function vCommesse(el) {
   if (COMP() && E.some(e => e.compenso || e.fatturato || e.ore.length)) h += `<div class="tiles"><div class="tile"><small>Maturato da fatturare</small><b>${eur(S2('daFatturare')) || '€ 0'}</b><span>commesse attive</span></div><div class="tile"><small>Crediti da incassare</small><b>${eur(S2('crediti')) || '€ 0'}</b><span>${E.reduce((s, e) => s + e.creditiScaduti.length, 0)} fatture scadute</span></div><div class="tile"><small>Varianti da confermare</small><b>${E.reduce((s, e) => s + e.proposte.length, 0)}</b><span>non ancora nel compenso</span></div><div class="tile"><small>Ore nel mese</small><b>${fmtOre(vivi('ore').filter(o => (o.v.data || '').slice(0, 7) === oggi().slice(0, 7)).reduce((s, o) => s + oreDi(o), 0))}</b><span>tutte le commesse</span></div></div>`;
   if (perFase.length) h += `<div class="fasi">${perFase.map(([f, n]) => `<span>${esc(f)} <b>${n}</b></span>`).join('')}</div>`;
   h += `<div class="chips">${[['Attiva', 'Attive'], ['dacompletare', `Da completare (${daCompletare().length})`], ['Sospesa', 'Sospese'], ['Chiusa', 'Chiuse'], ['tutte', 'Tutte']].map(([k, l]) => `<button class="chip${F.statoC === k ? ' on' : ''}" data-f="statoC" data-val="${k}">${l}</button>`).join('')}</div>`;
-  el.innerHTML = h + lista(arr, tutte.length ? 'Nessuna commessa in questo elenco.' : 'Nessuna commessa. Si creano da una richiesta accettata o con +.') + fab('commessa');
+  el.innerHTML = h + (arr.length ? tabellaCommesse(arr) : lista(arr, tutte.length ? 'Nessuna commessa in questo elenco.' : 'Nessuna commessa. Si creano da una richiesta accettata o con +.')) + fab('commessa');
 }
 
 /* Ricerca globale */
@@ -1016,12 +1089,15 @@ function vScheda(el, id) {
     h += sezioneCom(id, `data-cliente="${id}"`);
     h += `<h2 class="sec">Richieste</h2>${lista(rich, 'Nessuna.')}<div class="btns"><button class="btn quiet small" data-nuovo="richiesta" data-cliente="${id}">+ Richiesta</button></div>`;
     h += `<h2 class="sec">Commesse</h2>${lista(comm, 'Nessuna.')}<div class="btns"><button class="btn quiet small" data-nuovo="commessa" data-cliente="${id}">+ Commessa</button></div>`;
+    h += sezioneReteContatto(id);
   }
   if (r.t === 'richiesta') {
     const cl = get(v.cliente);
     h += `<p class="sub-l">Stato</p><div class="chips wrap">${LISTE.statoRichiesta.map(s => `<button class="chip${v.stato === s ? ' on' : ''}" data-stato="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
     if (v.stato === 'Accettata') { const c = vivi('commessa').find(c => c.v.daRichiesta === id); h += c ? `<a class="li link" href="#/s/${c.id}"><div class="li-l">Commessa ${esc(titoloScheda(c))}</div><div class="li-r">›</div></a>` : `<div class="btns"><button class="btn solid" data-act="converti">Crea la commessa da questa richiesta</button></div>`; }
-    h += `<div class="list">${riga('Cliente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Richiesta del', dataIt(v.data))}${riga('Preventivo', COMP() ? eur(v.importo) : '')}${riga('Inviato il', dataIt(v.dataInvio))}${riga('Da ricontattare', v.followup ? `<span class="${v.followup <= oggi() && APERTE.includes(v.stato) ? 'pos' : ''}">${dataBreve(v.followup)} (${dataIt(v.followup)})</span>` : '')}${riga('Referente studio', esc(v.resp))}${riga('Motivo', esc(v.motivo))}</div>`;
+    h += `<div class="list">${riga('Cliente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Richiesta del', dataIt(v.data))}${riga('Preventivo', COMP() ? eur(v.importo) : '')}${riga('Inviato il', dataIt(v.dataInvio))}${riga('Da ricontattare', v.followup ? `<span class="${v.followup <= oggi() && APERTE.includes(v.stato) ? 'pos' : ''}">${dataBreve(v.followup)} (${dataIt(v.followup)})</span>` : '')}${riga('Referente studio', esc(v.resp))}${righeRichiestaExtra(v)}${riga('Motivo', esc([v.motivoPersa, v.motivo].filter(Boolean).join(' – ')))}</div>`;
+    if (v.brief) h += `<p class="sub-l">Brief</p><div class="nota">${esc(v.brief)}</div>`;
+    if (v.ambito) h += `<p class="sub-l">Ambito della proposta</p><div class="nota">${esc(v.ambito)}</div>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
     const att = figli(id, 'attivita').sort(ordAtt);
     h += `<h2 class="sec">Attività</h2>${att.length ? `<div class="alist">${att.map(rigaAttivita).join('')}</div>` : '<p class="empty">Nessuna.</p>'}<div class="btns"><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}">+ Attività</button><button class="btn quiet small" data-act="richiama">Ricontatta fra 7 giorni</button></div>`;
@@ -1041,6 +1117,7 @@ function vScheda(el, id) {
     h += `<div class="list">${riga('Stato', pill(v.stato, clsStato(v.stato)))}${riga('Committente', cl ? `<a href="#/s/${cl.id}">${esc(nomeContatto(cl))}</a>` : '')}${riga('Cliente finale', v.clienteFinale && get(v.clienteFinale) ? `<a href="#/s/${v.clienteFinale}">${esc(nomeContatto(get(v.clienteFinale)))}</a>` : '')}${riga('Intervento', esc(v.intervento))}${riga('Immobile', esc([v.indirizzo, v.comune].filter(Boolean).join(', ')))}${riga('Catasto', esc(v.catasto))}${riga('Responsabile', esc(v.resp))}${riga('Inizio', dataIt(v.inizio))}${riga('Fine prevista', v.fine ? `<span class="${v.fine < oggi() && v.stato === 'Attiva' ? 'pos' : ''}">${dataIt(v.fine)}</span>` : '')}${COMP() ? riga('Compenso base', eur(v.importo)) : ''}${rigaTrasferte(id)}${riga('Scadenza aggiornata', e.giorni && e.scadenza ? dataIt(e.scadenza) + ` (+${e.giorni} gg da varianti)` : '')}${riga('Cartella', v.cartella ? (web ? `<a href="${esc(v.cartella)}" target="_blank" rel="noopener">Apri</a>` : `<button class="linkbtn" data-copia="${esc(v.cartella)}">Copia percorso</button>`) : '')}</div>${docsHtml(v)}`;
     if (v.daRichiesta && get(v.daRichiesta)) h += `<a class="li link" href="#/s/${v.daRichiesta}"><div class="li-l">Dalla richiesta «${esc(get(v.daRichiesta).v.titolo)}»</div><div class="li-r">›</div></a>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
+    h += sezioneReteCommessa(r);
     const att = figli(id, 'attivita').sort(ordAtt), aperte = att.filter(a => !a.v.fatto), fatte = att.filter(a => a.v.fatto);
     h += `<h2 class="sec">Attività e scadenze</h2>${aperte.length ? `<div class="alist">${aperte.map(rigaAttivita).join('')}</div>` : '<p class="empty">Nessuna da fare.</p>'}<div class="btns"><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}">+ Attività</button><button class="btn quiet small" data-nuovo="attivita" data-rif="${id}" data-tipo="Scadenza">+ Scadenza</button></div>`;
     if (fatte.length) h += `<details class="box"><summary>Fatte (${fatte.length})</summary><div class="alist">${fatte.map(rigaAttivita).join('')}</div></details>`;
@@ -1048,14 +1125,18 @@ function vScheda(el, id) {
   }
   if (r.t === 'attivita') {
     const p = get(v.rif);
+    if (p && p.t === 'commessa') h += `<div class="btns"><button class="btn quiet small" data-nuovo="ore" data-rif="${p.id}" data-task="${id}">+ Registra ore su questo task</button></div>`;
     h += `<div class="btns"><button class="btn ${v.fatto ? 'quiet' : 'solid'}" data-fatto="${id}">${v.fatto ? 'Segna da fare' : '✓ Segna come fatta'}</button><button class="btn quiet" data-act="rinvia">Sposta a domani</button></div>`;
     h += `<div class="list">${riga('Tipo', esc(v.tipo))}${riga('Quando', v.data ? `${dataBreve(v.data)} · ${dataIt(v.data)}${v.ora ? ' ore ' + esc(v.ora) : ''}` : 'senza data')}${riga('Luogo', esc(v.luogo))}${riga('Collegata a', p ? `<a href="#/s/${p.id}">${esc(titoloScheda(p))}</a>` : '')}${riga('Assegnata a', esc(v.resp))}${righeTask(r)}${riga('Calendario', v.cal ? (v.calEv ? (v.calLink ? `<a href="${esc(v.calLink)}" target="_blank" rel="noopener">Nel calendario</a>` : 'Nel calendario') : v.calErr ? `<span class="pos">${esc(v.calErr)}</span>` : 'in attesa di rete o accesso') : '')}</div>`;
     if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
   }
   if (TIPI_ECO.includes(r.t)) h += vSchedaEco(r);
   if (r.t === 'presenza' || r.t === 'pratica') h += vSchedaStudio(r);
+  if (r.t === 'pratica') h += passiScadenza(r);
   if (r.t === 'comunicazione') h += vSchedaCom(r);
-  h += `<div class="btns"><button class="btn gold" data-modifica="${id}">Modifica</button><button class="btn quiet" data-act="elimina">Elimina</button></div>`;
+  if (r.t === 'partecipante') h += vSchedaPartecipante(r);
+  if (r.t === 'perizia') h += vSchedaPerizia(r);
+  h += `<div class="btns">${r.t === 'perizia' ? `<button class="btn gold" data-psalva="${id}">Salva</button>` : `<button class="btn gold" data-modifica="${id}">Modifica</button>`}<button class="btn quiet" data-act="elimina">Elimina</button></div>`;
   h += `<p class="foot">Creata da ${esc(breveEmail(r.cby))} il ${new Date(r.c).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}${r.u !== r.c ? ` · modificata da ${esc(breveEmail(r.by))} il ${new Date(r.u).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</p>`;
   el.innerHTML = h;
 }
@@ -1070,7 +1151,7 @@ function vAltro(el) {
    ${riga('Modifiche da inviare', META.dirty ? 'sì' : 'no')}
    ${riga('Schede su questo dispositivo', `${n('contatto')} contatti · ${n('richiesta')} richieste · ${n('commessa')} commesse · ${n('attivita')} attività`)}</div>
    <div class="btns">${Auth.valid() ? '<button class="btn solid" data-act="sync">Sincronizza ora</button>' : '<button class="btn solid" data-act="accedi">Accedi con Google</button>'}${Auth.user ? '<button class="btn quiet" data-act="esci">Esci</button>' : ''}</div>`;
-  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pausa pranzo, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
+  h += `<h2 class="sec">Gestione studio</h2><div class="cards">${[['statistiche', 'Statistiche commerciali', 'tempi di risposta, preventivi vinti e persi, canali e segnalatori'], ['pannello', 'Pannello di controllo', 'ore, task e pratiche per anno e mese'], ['presenze', 'Presenze', 'entrate, pausa pranzo, uscite e trasferte'], ['task', 'Task', `${vivi('attivita').filter(a => statoTask(a) !== 'Completato').length} da fare`], ['liste', 'Liste e il mio nome', mioNome() ? 'sei «' + esc(mioNome()) + '»' : 'imposta il tuo nome']].map(([k, l, s]) => `<a class="card" href="#/${k}"><span class="c-main"><b>${l}</b><small>${s}</small></span><span class="c-side">›</span></a>`).join('')}</div>
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="timbraOggi"${lsGet('timbraOggi', true) ? ' checked' : ''}><span>Mostra la timbratura nella pagina Oggi</span></label>`;
   h += `<h2 class="sec">Calendario Google</h2><p class="hint">Le attività con «Metti nel calendario» diventano appuntamenti in questo calendario.</p>
    <div class="fld"><select id="calSel"><option value="${esc(Cal.id())}">${esc(lsGet('calNome', Cal.id() === 'primary' ? 'Calendario personale' : Cal.id()))}</option></select></div>
@@ -1084,7 +1165,7 @@ function vAltro(el) {
    <div class="btns"><button class="btn solid small" data-act="salvaImpost">Salva valori</button></div>
    <h2 class="sec">Esempio</h2><p class="hint">L'esempio DEMO dell'Excel (variante «spostamento cucina») con dati inventati, per vedere come funziona. Si rimuove con un tocco.</p>
    <div class="btns">${vivi('commessa').some(c => c.v.demo) ? '<button class="btn quiet small" data-act="vediDemo">Apri l\'esempio</button><button class="btn quiet small" data-act="rimuoviDemo">Rimuovi esempio DEMO</button>' : '<button class="btn quiet small" data-act="caricaDemo">Carica esempio DEMO</button>'}</div>`;
-  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento', 'pratica', 'presenza', 'comunicazione'].filter(t => COMP() || !TIPI_COMP.includes(t)).map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
+  h += `<h2 class="sec">Esporta e backup</h2><div class="btns">${['contatto', 'richiesta', 'commessa', 'attivita', 'decisione', 'ore', 'fase', 'costo', 'fattura', 'movimento', 'pratica', 'partecipante', 'presenza', 'comunicazione'].filter(t => COMP() || !TIPI_COMP.includes(t)).map(t => `<button class="btn quiet small" data-csv="${t}">${TIPI[t].plur} CSV</button>`).join('')}</div>
    <div class="btns"><button class="btn quiet small" data-act="backup">Scarica backup completo</button><button class="btn quiet small" data-act="ripristina">Carica backup</button></div>
    <p class="hint">Il backup unisce: aggiunge le schede che mancano e aggiorna solo quelle più vecchie, senza cancellare nulla. Con «Carica backup» si carica anche il file di importazione preparato dall'Excel di gestione: le commesse con lo stesso nome vengono riconosciute e non duplicate.</p>`;
   h += `<h2 class="sec">Come funziona</h2><div class="nota small">Ogni modifica si salva subito su questo dispositivo, anche senza rete. Con la rete il CRM si allinea con l'archivio riservato dello studio su Google Drive: ogni dispositivo scrive solo il proprio file, quindi nessuno sovrascrive il lavoro degli altri. Se due persone cambiano la stessa scheda, resta la modifica più recente. Accede solo chi ha accesso alla cartella del CRM su Drive.</div>
@@ -1136,7 +1217,8 @@ function formScheda(t, id, preset = {}) {
     e.preventDefault();
     const nv = {};
     for (const f of CAMPI[t]) { const i = form.elements[f.k]; if (!i) continue; let x = f.type === 'check' ? i.checked : String(i.value).trim(); if (f.type === 'money') x = toNum(x); if (f.type === 'number' || f.type === 'minuti') x = x === '' ? '' : +String(x).replace(',', '.'); nv[f.k] = x; }
-    const mancano = CAMPI[t].filter(f => f.req && !nv[f.k]);
+    const mancano = CAMPI[t].filter(f => f.req && !nv[f.k] && !(f.show && !f.show(nv)));
+    { const m = typeof VALIDA !== 'undefined' && VALIDA[t] ? VALIDA[t](nv, r) : ''; if (m) { toast(m, 5000); return; } }
     if (t === 'contatto' && !nv.cognome && !nv.nome && !nv.ragione) { toast('Scrivi almeno un nome o la ragione sociale'); return; }
     if (mancano.length) { toast('Compila: ' + mancano.map(f => f.l).join(', ')); form.elements[mancano[0].k]?.focus(); return; }
     Object.assign(nv, preset._extra || {});
@@ -1146,6 +1228,8 @@ function formScheda(t, id, preset = {}) {
     if ((TIPI_ECO.includes(t) || t === 'pratica') && nv.rif) lsSet('ultimaComm', nv.rif);
     const saved = await salvaScheda(t, id, nv);
     if (t === 'attivita' && (Cal.vuole(saved) || saved.v.calEv)) Cal.segna(saved.id);
+    if (!id && t === 'richiesta' && saved.v.stato) await applicaModelli('Richiesta', saved.v.stato, saved);
+    if (!id && t === 'commessa' && saved.v.fase) await applicaModelli('Fase', saved.v.fase, saved);
     d.close(); toast('Salvato');
     if (!id && preset._poi) preset._poi(saved); else if (!id && !preset._resta) vai('s/' + saved.id); else render(true);
   };
@@ -1174,24 +1258,24 @@ document.addEventListener('click', async e => {
   if (t.dataset.ctab) { F.ctab = t.dataset.ctab; render(true); return; }
   if (t.dataset.back !== undefined) { history.length > 1 ? history.back() : vai('oggi'); return; }
   if (t.dataset.go) { vai(t.dataset.go); return; }
-  if (t.dataset.nuovo) { const preset = {}; for (const k of ['rif', 'cliente', 'tipo', 'decisione', 'fase']) if (t.dataset[k]) preset[k] = t.dataset[k]; if (t.dataset.nuovo === 'comunicazione' && preset.tipo) { preset.canale = preset.tipo; delete preset.tipo; } if (route().v === 's') preset._resta = true; formScheda(t.dataset.nuovo, null, preset); return; }
+  if (t.dataset.nuovo) { const preset = {}; for (const k of ['rif', 'cliente', 'tipo', 'decisione', 'fase', 'task', 'pratica', 'tipologia', 'data']) if (t.dataset[k]) preset[k] = t.dataset[k]; if (t.dataset.nuovo === 'comunicazione' && preset.tipo) { preset.canale = preset.tipo; delete preset.tipo; } if (route().v === 's') preset._resta = true; formScheda(t.dataset.nuovo, null, preset); return; }
   if (t.dataset.modifica) { const r = get(t.dataset.modifica); formScheda(r.t, r.id); return; }
   if (t.dataset.fatto) { e.preventDefault(); const r = get(t.dataset.fatto); const s = await salvaScheda('attivita', r.id, { fatto: !r.v.fatto, fattoIl: !r.v.fatto ? oggi() : '', ...(r.v.stato ? { stato: !r.v.fatto ? 'Completato' : 'In Corso' } : {}), ...(!r.v.fatto && r.v.stato && !r.v.fine ? { fine: oggi() } : {}) }); if (s.v.calEv) Cal.segna(s.id); toast(s.v.fatto ? 'Fatta ✓' : 'Di nuovo da fare'); render(true); return; }
   if (t.dataset.f) { F[t.dataset.f] = t.dataset.f === 'mostraFatte' ? !!t.dataset.val : t.dataset.val; render(true); return; }
   if (t.dataset.csv) { esportaCsv(t.dataset.csv); return; }
   if (t.dataset.copia) { try { await navigator.clipboard.writeText(t.dataset.copia); toast('Percorso copiato'); } catch { prompt('Copia il percorso:', t.dataset.copia); } return; }
   const { id } = route(), r = id && get(id);
-  if (t.dataset.stato && r) { const nv = { stato: t.dataset.stato }; if (t.dataset.stato === 'Preventivo inviato' && !r.v.dataInvio) { nv.dataInvio = oggi(); if (!r.v.followup) nv.followup = addGiorni(oggi(), 10); } await salvaScheda('richiesta', id, nv); toast('Stato: ' + t.dataset.stato); render(true); return; }
-  if (t.dataset.fase && r) { const nv = { fase: t.dataset.fase }; if (t.dataset.fase === 'Chiusa') nv.stato = 'Chiusa'; else if (r.v.stato === 'Chiusa') nv.stato = 'Attiva'; await salvaScheda('commessa', id, nv); toast('Fase: ' + t.dataset.fase); render(true); return; }
+  if (t.dataset.stato && r) { const st = t.dataset.stato, nv = { stato: st }; if (st === 'Preventivo inviato' && !r.v.dataInvio) { nv.dataInvio = oggi(); if (!r.v.followup) nv.followup = addGiorni(oggi(), 10); } if (st === 'Incontro fatto' && !r.v.dataIncontro) nv.dataIncontro = oggi(); if (['Accettata', 'Persa', 'Sospesa'].includes(st) && !r.v.dataDecisione) nv.dataDecisione = oggi(); const s2 = await salvaScheda('richiesta', id, nv); toast('Stato: ' + st); await applicaModelli('Richiesta', st, s2); if ((st === 'Persa' || st === 'Sospesa') && !s2.v.motivoPersa) { toast('Indica il motivo: serve per le statistiche'); formScheda('richiesta', id); return; } render(true); return; }
+  if (t.dataset.fase && r) { const nv = { fase: t.dataset.fase }; if (t.dataset.fase === 'Chiusa') nv.stato = 'Chiusa'; else if (r.v.stato === 'Chiusa') nv.stato = 'Attiva'; const s2 = await salvaScheda('commessa', id, nv); toast('Fase: ' + t.dataset.fase); if (r.v.fase !== t.dataset.fase) await applicaModelli('Fase', t.dataset.fase, s2); render(true); return; }
   switch (t.dataset.act) {
     case 'accedi': Auth.start(); break;
     case 'esci': if (confirm('Uscire dall\'account Google? I dati restano su questo dispositivo.')) { Auth.signOut(); Sync.set('accesso'); render(); } break;
     case 'sync': await Sync.run(true); render(true); break;
+    case 'calendari': try { if (!Auth.valid()) { Auth.start(); break; } const l = await Cal.elenco(); const s = $('#calSel'); s.innerHTML = l.map(c => `<option value="${esc(c.id)}"${c.id === Cal.id() ? ' selected' : ''}>${esc(c.nome)}</option>`).join(''); toast('Scegli il calendario dall\'elenco'); s.focus(); } catch (er) { toast(er.auth ? 'Accedi di nuovo con Google' : 'Elenco calendari non disponibile: ' + er.message); if (er.auth || er.status === 403) Auth.start(); } break;
     case 'elimina': if (r && confirm(`Eliminare «${titoloScheda(r)}»? L'eliminazione vale per tutto lo studio.`)) { await eliminaScheda(id); if (r.t === 'attivita' && r.v.calEv) Cal.segna(id); toast('Eliminata'); history.back(); } break;
     case 'converti': if (r) { const v = r.v; formScheda('commessa', null, { titolo: v.titolo, cliente: v.cliente, intervento: v.intervento, indirizzo: v.indirizzo, comune: v.comune, importo: v.importo, resp: v.resp, note: v.note, _extra: { daRichiesta: id } }); } break;
     case 'richiama': if (r) { await salvaScheda('richiesta', id, { followup: addGiorni(oggi(), 7) }); toast('Da ricontattare ' + dataIt(addGiorni(oggi(), 7))); render(true); } break;
     case 'rinvia': if (r) { const s = await salvaScheda('attivita', id, { data: addGiorni(oggi(), 1) }); if (s.v.calEv || Cal.vuole(s)) Cal.segna(id); toast('Spostata a domani'); render(true); } break;
-    case 'calendari': try { if (!Auth.valid()) { Auth.start(); break; } const l = await Cal.elenco(); const s = $('#calSel'); s.innerHTML = l.map(c => `<option value="${esc(c.id)}"${c.id === Cal.id() ? ' selected' : ''}>${esc(c.nome)}</option>`).join(''); toast('Scegli il calendario dall\'elenco'); s.focus(); } catch (er) { toast(er.auth ? 'Accedi di nuovo con Google' : 'Elenco calendari non disponibile: ' + er.message); if (er.auth || er.status === 403) Auth.start(); } break;
     case 'backup': download(`CRM_Purarchitettura_backup_${oggi().replace(/-/g, '')}.json`, new Blob([JSON.stringify({ app: 'crm-purarchitettura', formato: 1, salvato: new Date().toISOString(), rec: [...R.values()] })], { type: 'application/json' })); break;
     case 'ripristina': $('#fileJson').click(); break;
     case 'conferma': if (r) formScheda('decisione', id, { _set: { stato: 'Confermata', dataConf: r.v.dataConf || oggi() } }); break;
@@ -1235,23 +1319,6 @@ function esportaCsv(t) {
   download(`CRM_${TIPI[t].plur.replace(/\W+/g, '_')}_${oggi().replace(/-/g, '')}.csv`, new Blob([csv([headRow, ...rows])], { type: 'text/csv' }));
 }
 
-/* ---------- avvio ---------- */
-(async () => {
-  Auth.load();
-  const ritorno = Auth.readRedirect();
-  try { await caricaLocale(); } catch (e) { toast('Archivio del dispositivo non disponibile: ' + e.message, 6000); }
-  if (ritorno?.error) toast(ritorno.error, 5000);
-  try { navigator.storage?.persist?.(); } catch { }
-  render();
-  if (ritorno?.ok) toast('Accesso effettuato');
-  Sync.run();
-  setInterval(() => { if (document.visibilityState === 'visible') Sync.run(); }, CONFIG.SYNC_MS);
-  window.addEventListener('online', () => Sync.run());
-  window.addEventListener('offline', () => Sync.set('offline'));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Sync.run(); });
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
-})();
-
 /* ---------- campi delle schede economiche ---------- */
 const optsFasi = v => { const c = v.rif && get(v.rif); const l = c ? figli(c.id, 'fase').map(f => f.v.nome).filter(Boolean) : []; return [['', '—'], ...[...new Set(l)].map(x => [x, x])]; };
 const optsDec = v => { const c = v.rif && get(v.rif); const l = c ? figli(c.id, 'decisione').sort((a, b) => String(a.v.num).localeCompare(String(b.v.num))) : []; return [['', '— nessuna (lavoro previsto)'], ...l.map(d => [d.id, `${d.v.num || ''} ${d.v.titolo || ''} · ${d.v.stato}`])]; };
@@ -1259,6 +1326,10 @@ const optsDoc = v => { const c = v.rif && get(v.rif); if (!c) return [['', '— 
 const RIF_COMM = { k: 'rif', l: 'Commessa', type: 'picker', tipi: ['commessa'], wide: true, req: true };
 Object.assign(CAMPI, {
   ore: [RIF_COMM,
+    { k: 'pratica', l: 'Pratica (facoltativa)', type: 'dyn', wide: true, opts: v => [
+      ['', v.rif ? '— Nessuna pratica associata' : '— Scegli prima la commessa'],
+      ...figli(v.rif, 'pratica').map(p => [p.id, titoloScheda(p)])
+    ] },
     { k: 'data', l: 'Data', type: 'date', def: () => oggi() },
     { k: 'minuti', l: 'Minuti', type: 'minuti', req: true },
     { k: 'fase', l: 'Fase', type: 'dyn', opts: optsFasi },
@@ -1448,7 +1519,22 @@ const LISTE_DEF = {
   tipiPratica: ['CILA', 'SCIA', 'SCIA alternativa al PdC', 'Permesso di Costruire', 'Parere tecnico fognatura', 'Fine lavori fognatura', 'Autorizzazione allo scarico', 'Autorizzazione Paesaggistica', 'AIA / SUAP', 'Variazione Catastale', 'Fine lavori', 'Agibilità / SCA'],
   categorieNote: ['Strutture / Fondazioni', 'Armature', 'Serramenti', 'Impianti', 'Finiture', 'Distribuzione interna', 'Prospetti', 'Sistemazioni esterne', 'Altro']
 };
-const NOMI_LISTE = { collaboratori: 'Collaboratori', macroFasi: 'Macro-fasi attività', tipiPratica: 'Tipologie di pratica', categorieNote: 'Categorie note tecniche' };
+Object.assign(LISTE_DEF, {
+  ruoliRete: ['Cointestatario / committente', 'Segnalatore', 'Impresa edile', 'Impiantista elettrico', 'Impiantista termoidraulico', 'Strutturista', 'Termotecnico / Legge 10', 'Geometra / topografo', 'Coordinatore sicurezza', 'Serramentista', 'Fornitore', 'Amministratore condominio', 'Notaio / agenzia immobiliare', 'Altro'],
+  motiviPersa: ['Onorario', 'Tempistiche', 'Ambito del progetto', 'Scelto un altro studio', 'Progetto rinviato o annullato', 'Nessuna risposta', 'Non fattibile', 'Altro'],
+  modelliAttivita: [
+    'Richiesta: Nuova | Primo contatto con il cliente | 1',
+    'Richiesta: Incontro fatto | Preparare il preventivo | 5',
+    'Richiesta: Accettata | Preparare e far firmare il contratto di incarico | 3',
+    'Fase: Rilievo | Rilievo e foto dello stato di fatto | 7',
+    'Fase: Progetto preliminare | Presentare il progetto e registrare l\'approvazione del cliente | 14',
+    'Fase: Pratica edilizia | Verificare documenti, deleghe e procure per la pratica | 3',
+    'Fase: Cantiere / DL | Notifica preliminare e verbale di consegna lavori | 3',
+    'Fase: Fine lavori | Comunicazione di fine lavori e agibilità | 7',
+    'Fase: Fine lavori | Chiedere feedback, referenza e autorizzazione alle foto | 14'
+  ]
+});
+const NOMI_LISTE = { collaboratori: 'Collaboratori', macroFasi: 'Macro-fasi attività', tipiPratica: 'Tipologie di pratica', categorieNote: 'Categorie note tecniche', ruoliRete: 'Ruoli nella rete di progetto', motiviPersa: 'Motivi delle richieste perse', modelliAttivita: 'Modelli di attività (Richiesta: stato | attività | giorni  oppure  Fase: fase | attività | giorni)' };
 Object.assign(LISTE, {
   statoTask: ['Pianificato', 'In Attesa', 'In Corso', 'Completato', 'Sospeso'],
   priorita: ['Urgente', 'Alta', 'Media', 'Bassa'],
@@ -1483,7 +1569,7 @@ function calcPratica(p) {
 
 /* task (attività con campi di gestione) */
 const statoTask = a => a.v.stato || (a.v.fatto ? 'Completato' : 'Pianificato');
-const oreTask = a => n0(a.v.oreCons) + vivi('ore').filter(o => o.v.task === a.id).reduce((s, o) => s + oreDi(o), 0);
+let oreTask = a => vivi('ore').filter(o => o.v.task === a.id).reduce((s, o) => s + oreDi(o), 0);
 
 /* ---------- campi ---------- */
 Object.assign(CAMPI, {
@@ -1496,7 +1582,7 @@ Object.assign(CAMPI, {
     { k: 'oreTrasferta', l: 'Ore di trasferta', type: 'number', def: '' },
     { k: 'causale', l: 'Causale / note', type: 'text', wide: true }],
   pratica: [RIF_COMM,
-    { k: 'tipologia', l: 'Tipologia', type: 'dyn', opts: v => optsLista('tipiPratica', v.tipologia ? [v.tipologia] : [])(v), req: true },
+    { k: 'tipologia', l: 'Tipologia', type: 'dyn', opts: v => optsLista('tipiPratica', ['Perizia / stima', v.tipologia].filter(Boolean))(v), req: true },
     { k: 'ente', l: 'Ente / Comune', type: 'text' },
     { k: 'dataInvio', l: 'Data invio', type: 'date' }, { k: 'protocollo', l: 'N° protocollo', type: 'text' },
     { k: 'dataInizio', l: 'Data inizio', type: 'date' },
@@ -1706,7 +1792,7 @@ function mioNome() {
   P.splice(i + 1, 0, { k: 'trasfComm', l: 'Commessa della trasferta', type: 'picker', tipi: ['commessa'], wide: true, hint: 'così le ore di trasferta compaiono nella commessa e nel pannello' });
 }
 const DOCS = [['docIncarico', 'Incarico firmato'], ['docPreventivo', 'Preventivo'], ['docTitolo', 'Titolo edilizio'], ['docProgetto', 'Progetto']];
-const apriOCopia = (x, testo = 'Apri') => !x ? '' : /^https?:\/\//.test(x) ? `<a href="${esc(x)}" target="_blank" rel="noopener">${testo}</a>` : `<button class="linkbtn" data-copia="${esc(x)}">Copia percorso</button>`;
+let apriOCopia = (x, testo = 'Apri') => !x ? '' : /^https?:\/\//.test(x) ? `<a href="${esc(x)}" target="_blank" rel="noopener">${testo}</a>` : `<button class="linkbtn" data-copia="${esc(x)}">Copia percorso</button>`;
 function docsHtml(v) {
   const l = DOCS.filter(([k]) => v[k]);
   return `<h2 class="sec">Documenti</h2>${l.length ? `<div class="list">${l.map(([k, n]) => riga(n, apriOCopia(v[k]))).join('')}</div>` : ''}${l.length < DOCS.length ? `<p class="hint">Mancano: ${DOCS.filter(([k]) => !v[k]).map(x => x[1].toLowerCase()).join(', ')}. Si aggiungono da Modifica, incollando il link o il percorso del file.</p>` : ''}`;
@@ -1880,6 +1966,531 @@ function vSchedaCom(r) {
   h += `<div class="acts4">${tel.length > 5 && /^\+?\d+$/.test(tel) ? `<a class="act" href="tel:${esc(tel)}">Chiama</a>` : ''}${mail ? `<a class="act" href="mailto:${esc(mail)}?subject=${encodeURIComponent('Re: ' + (v.oggetto || ''))}">Rispondi</a>` : ''}${daRichiamare(r) ? `<button class="act" data-act="comFatta" data-id="${r.id}">Segna fatto</button>` : ''}<button class="act" data-nuovo="comunicazione" data-tipo="Telefonata effettuata" ${v.cliente ? `data-cliente="${v.cliente}"` : ''} ${v.rif ? `data-rif="${v.rif}"` : ''}>Registra seguito</button></div>`;
   return h;
 }
+
+/* ================= controlli prima del salvataggio e scadenze delle pratiche (dalla versione server 1.3) ================= */
+const PERM = () => ({ tutto: true, compensi: true, impostazioni: true });
+CAMPI.ore.push({ k: 'rettifica', l: 'Rettifica (ammette minuti negativi, con descrizione)', type: 'check', def: false });
+/* controlli prima del salvataggio */
+const VALIDA = {
+  ore: nv => { const m = Number(nv.minuti); if (!m) return 'Inserisci i minuti'; if (m < 0 && !(PERM().tutto && nv.rettifica && nv.descrizione)) return 'Minuti negativi solo come rettifica, con descrizione, da titolare o amministrazione'; return ''; },
+  commessa: (nv, r) => { const c = norm(nv.codice || ''); if (c && vivi('commessa').some(x => x.id !== r?.id && norm(x.v.codice || '') === c)) return `Il codice ${nv.codice} è già usato da un'altra commessa`; return ''; },
+  movimento: nv => { const d = get(nv.doc); if (!d) return ''; if (d.v.rif !== nv.rif) return 'La fattura o il costo appartiene a un\'altra commessa'; if ((nv.tipo === 'Incasso') !== (d.t === 'fattura')) return 'Un incasso va su una fattura, un pagamento su un costo'; return ''; },
+  pratica: nv => nv.scadManuale && !String(nv.motivoScad || '').trim() ? 'Scrivi il motivo della scadenza impostata a mano' : ''
+};
+
+/* scadenze delle pratiche: termine + sospensioni, oppure scadenza manuale motivata; si mostra il calcolo */
+{ const i = CAMPI.pratica.findIndex(f => f.k === 'termine');
+  CAMPI.pratica.splice(i + 1, 0,
+    { k: 'sospensioni', l: 'Sospensioni e riprese', type: 'textarea', wide: true, ph: 'una per riga, es.\n10/10/2026 - 24/10/2026 richiesta integrazioni\n05/11/2026 - (sospensione ancora in corso)', hint: 'i giorni fra sospensione e ripresa allungano la scadenza; una riga con una sola data è una sospensione in corso' },
+    { k: 'scadManuale', l: 'Scadenza impostata a mano', type: 'date', hint: 'sostituisce il calcolo: va motivata' },
+    { k: 'motivoScad', l: 'Motivo della scadenza manuale', type: 'text', wide: true }); }
+const dataDa = s => { const m = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(s) || null; if (m) return `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`; const i = /(\d{4})-(\d{2})-(\d{2})/.exec(s); return i ? i[0] : ''; };
+function sospensioni(txt) {
+  return String(txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const ds = [...l.matchAll(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}|\d{4}-\d{2}-\d{2})/g)].map(m => dataDa(m[1])); return { da: ds[0] || '', a: ds[1] || '', riga: l }; }).filter(s => s.da);
+}
+calcPratica = function (p) {
+  const v = p.v, base = v.dataInvio || v.dataInizio, passi = [];
+  const chiusa = !!v.dataRilascio || ['Rilasciata / Approvata', 'Rigettata'].includes(v.statoIstr) || v.statoLegale === 'Archiviato';
+  let scad = '', sospesa = false;
+  if (v.scadManuale) { scad = v.scadManuale; passi.push(`Scadenza impostata a mano: ${dataIt(v.scadManuale)}${v.motivoScad ? ' – ' + v.motivoScad : ''}`); }
+  else if (base && n0(v.termine)) {
+    passi.push(`${v.dataInvio ? 'Data di invio' : 'Data di inizio'} ${dataIt(base)} + termine ${n0(v.termine)} giorni = ${dataIt(addGiorni(base, n0(v.termine)))}`);
+    let extra = 0;
+    for (const s of sospensioni(v.sospensioni)) {
+      if (!s.a) { sospesa = true; passi.push(`Sospesa dal ${dataIt(s.da)}, non ancora ripresa: la scadenza si ricalcola alla ripresa`); continue; }
+      const g = Math.max(0, Math.round((new Date(s.a + 'T12:00:00') - new Date(s.da + 'T12:00:00')) / 864e5)); extra += g;
+      passi.push(`Sospensione dal ${dataIt(s.da)} alla ripresa del ${dataIt(s.a)}: +${g} giorni`);
+    }
+    scad = addGiorni(base, n0(v.termine) + extra);
+    if (extra) passi.push(`Scadenza con le sospensioni: ${dataIt(scad)}`);
+  }
+  const gg = scad && !sospesa ? Math.round((new Date(scad + 'T12:00:00') - new Date(oggi() + 'T12:00:00')) / 864e5) : null;
+  return { scad: sospesa ? '' : scad, gg, chiusa, sospesa, passi, allerta: !chiusa && gg != null && gg <= 30 };
+};
+function passiScadenza(r) { const c = calcPratica(r); return c.passi.length ? `<p class="sub-l">Come si arriva alla scadenza</p><div class="list">${c.passi.map((p, i) => riga(String(i + 1), esc(p))).join('')}</div>` : ''; }
+
+
+/* ================= Rete di progetto, pipeline commerciale, statistiche, modelli ================= */
+TIPI.partecipante = { nome: 'Partecipante', plur: 'Rete' };
+CAMPI.partecipante = [RIF_COMM,
+  { k: 'contatto', l: 'Contatto', type: 'picker', tipi: ['contatto'], wide: true, req: true },
+  { k: 'ruolo', l: 'Ruolo nel progetto', type: 'dyn', opts: optsLista('ruoliRete'), req: true },
+  { k: 'dal', l: 'Coinvolto dal', type: 'date' },
+  { k: 'note', l: 'Note', type: 'textarea', wide: true }
+];
+const giorniTra = (a, b) => (a && b) ? Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 864e5) : null;
+const canaleDi = r => r.v.canale || get(r.v.cliente)?.v.fonte || '';
+const linkScheda = x => x ? `<a href="#/s/${x.id}">${esc(titoloScheda(x))}</a>` : '';
+
+function righeRichiestaExtra(v) {
+  const cl = get(v.cliente), seg = get(v.segnalatore);
+  const can = v.canale ? esc(v.canale) : (cl?.v.fonte ? esc(cl.v.fonte) + ' <small class="muted">(dal contatto)</small>' : '');
+  return riga('Canale', can) + riga('Segnalato da', seg ? `<a href="#/s/${seg.id}">${esc(nomeContatto(seg))}</a>` : '') +
+    (COMP() ? riga('Budget indicativo', eur(v.budget)) : '') + riga('Tempistiche', esc(v.tempi)) +
+    riga('Primo incontro', dataIt(v.dataIncontro)) + riga('Chi decide', esc(v.decisori)) + riga('Prossimo passo', esc(v.prossimo)) +
+    riga('Criterio del compenso', esc(v.criterio)) + riga('Decisione il', dataIt(v.dataDecisione));
+}
+
+function cardPartecipante(r) {
+  const c = get(r.v.contatto), comm = get(r.v.rif);
+  const sotto = [c?.v.tipo, c?.v.tel, r.v.dal ? 'dal ' + dataIt(r.v.dal) : ''].filter(Boolean).map(esc).join(' · ');
+  return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(c ? nomeContatto(c) : 'Contatto eliminato')}</b><small>${sotto || (comm ? esc(titoloScheda(comm)) : '')}</small></span><span class="c-side">${pill(r.v.ruolo || 'Ruolo?', '')}</span></a>`;
+}
+function vSchedaPartecipante(r) {
+  const v = r.v, c = get(v.contatto), comm = get(v.rif);
+  let h = `<div class="list">${riga('Commessa', linkScheda(comm))}${riga('Contatto', c ? `<a href="#/s/${c.id}">${esc(nomeContatto(c))}</a>` : '')}${riga('Ruolo', esc(v.ruolo))}${riga('Coinvolto dal', dataIt(v.dal))}${riga('Telefono', c?.v.tel ? `<a href="tel:${esc(c.v.tel.replace(/[^\d+]/g, ''))}">${esc(c.v.tel)}</a>` : '')}${riga('Email', c?.v.email ? `<a href="mailto:${esc(c.v.email)}">${esc(c.v.email)}</a>` : '')}</div>`;
+  if (v.note) h += `<div class="nota">${esc(v.note)}</div>`;
+  return h;
+}
+function sezioneReteCommessa(r) {
+  const parts = vivi('partecipante').filter(p => p.v.rif === r.id).sort((a, b) => (a.v.ruolo || '').localeCompare(b.v.ruolo || ''));
+  const ric = r.v.daRichiesta && get(r.v.daRichiesta), seg = ric && get(ric.v.segnalatore);
+  let h = `<h2 class="sec">Rete del progetto</h2>`;
+  if (seg && !parts.some(p => p.v.contatto === seg.id)) h += `<div class="cards"><a class="card" href="#/s/${seg.id}"><span class="c-main"><b>${esc(nomeContatto(seg))}</b><small>dalla richiesta «${esc(ric.v.titolo)}»</small></span><span class="c-side">${pill('Segnalatore', 'gold')}</span></a></div>`;
+  h += parts.length ? lista(parts, '') : (seg ? '' : '<p class="empty">Nessuno: aggiungi cointestatari, tecnici, imprese, fornitori e chi ha segnalato il lavoro.</p>');
+  h += `<div class="btns"><button class="btn quiet small" data-nuovo="partecipante" data-rif="${r.id}">+ Aggiungi alla rete</button></div>`;
+  return h;
+}
+function sezioneReteContatto(id) {
+  const parts = vivi('partecipante').filter(p => p.v.contatto === id && get(p.v.rif)).sort((a, b) => (b.v.dal || '').localeCompare(a.v.dal || ''));
+  const seg = vivi('richiesta').filter(r => r.v.segnalatore === id).sort((a, b) => (b.v.data || '').localeCompare(a.v.data || ''));
+  let h = `<h2 class="sec">Progetti in cui è coinvolto</h2>`;
+  h += parts.length ? `<div class="cards">${parts.map(p => { const c = get(p.v.rif); return `<a class="card" href="#/s/${c.id}"><span class="c-main"><b>${esc(titoloScheda(c))}</b><small>${[p.v.ruolo, p.v.dal ? 'dal ' + dataIt(p.v.dal) : '', c.v.comune].filter(Boolean).map(esc).join(' · ')}</small></span><span class="c-side">${pill(c.v.stato === 'Attiva' ? c.v.fase || 'Attiva' : c.v.stato, clsStato(c.v.stato))}</span></a>`; }).join('')}</div>` : '<p class="empty">Nessuno. Si aggiunge dalla commessa, sezione «Rete del progetto».</p>';
+  if (seg.length) {
+    const acc = seg.filter(r => r.v.stato === 'Accettata'), val = acc.reduce((s, r) => s + (+r.v.importo || 0), 0);
+    h += `<h2 class="sec">Lavori segnalati</h2><p class="hint">${seg.length} richieste segnalate, ${acc.length} diventate incarico${COMP() && val ? ' per ' + eur(val) : ''}.</p>${lista(seg, '')}`;
+  }
+  return h;
+}
+
+/* modelli di attività: «Richiesta: stato | attività | giorni» oppure «Fase: fase | attività | giorni» */
+function modelliPer(tipo, valore) {
+  return (liste().modelliAttivita || []).map(l => /^\s*(richiesta|fase)\s*:\s*(.+?)\s*\|\s*(.+?)\s*(?:\|\s*(\d+)\s*)?$/i.exec(l)).filter(m => m && norm(m[1]) === norm(tipo) && norm(m[2]) === norm(valore)).map(m => ({ titolo: m[3], giorni: m[4] ? +m[4] : 0 }));
+}
+async function applicaModelli(tipo, valore, rec) {
+  const esist = new Set(vivi('attivita').filter(a => a.v.rif === rec.id).map(a => norm(a.v.titolo)));
+  const nuovi = modelliPer(tipo, valore).filter(m => !esist.has(norm(m.titolo)));
+  if (!nuovi.length) return 0;
+  if (!confirm(`Aggiungere le attività previste per «${valore}»?\n\n` + nuovi.map(m => `• ${m.titolo} (entro ${m.giorni} gg)`).join('\n') + '\n\nI modelli si modificano in Altro → Liste e il mio nome.')) return 0;
+  for (const m of nuovi) await salvaScheda('attivita', null, { tipo: 'Da fare', titolo: m.titolo, rif: rec.id, data: addGiorni(oggi(), m.giorni), resp: rec.v.resp || '', fatto: false, cal: false, note: `Da modello (${tipo.toLowerCase()} «${valore}»)` });
+  toast(`${nuovi.length} attività aggiunte`);
+  return nuovi.length;
+}
+
+/* statistiche commerciali */
+function vStatistiche(el) {
+  const tutte = vivi('richiesta'), anni = [...new Set(tutte.map(r => (r.v.data || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  if (F.annoS === undefined) F.annoS = anni.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : 'tutti';
+  const Rq = tutte.filter(r => F.annoS === 'tutti' || (r.v.data || '').startsWith(F.annoS));
+  const isAcc = r => r.v.stato === 'Accettata', isPersa = r => r.v.stato === 'Persa', isSosp = r => r.v.stato === 'Sospesa';
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  const sum = l => l.reduce((s, r) => s + (+r.v.importo || 0), 0);
+  const stat = arr => { const l = arr.filter(x => x != null && x >= 0).sort((a, b) => a - b); if (!l.length) return null; const m = l.reduce((s, x) => s + x, 0) / l.length; return { media: Math.round(m), med: l[Math.floor((l.length - 1) / 2)], n: l.length }; };
+  const fmtSt = s => s ? `<b>${s.media} gg</b><span>mediana ${s.med} · su ${s.n}</span>` : '<b>—</b><span>dati insufficienti</span>';
+  const primaRisposta = r => { const d0 = r.v.data; if (!d0) return null; const c = [r.v.dataIncontro, r.v.dataInvio, ...vivi('comunicazione').filter(x => x.v.rif === r.id && !ENTRATA(x)).map(x => x.v.data), ...vivi('attivita').filter(a => a.v.rif === r.id && a.v.fatto).map(a => a.v.fattoIl)].filter(d => d && d >= d0).sort(); return c.length ? giorniTra(d0, c[0]) : null; };
+  const acc = Rq.filter(isAcc), perse = Rq.filter(isPersa), concluse = acc.length + perse.length;
+  const sRisp = stat(Rq.map(primaRisposta)), sDec = stat(Rq.filter(r => r.v.dataInvio && r.v.dataDecisione).map(r => giorniTra(r.v.dataInvio, r.v.dataDecisione)));
+  let h = head('Statistiche commerciali', 'Richieste, preventivi e canali di acquisizione', 'Altro');
+  h += `<div class="chips">${[...anni, 'tutti'].map(a => `<button class="chip${F.annoS === a ? ' on' : ''}" data-f="annoS" data-val="${a}">${a === 'tutti' ? 'Tutti gli anni' : a}</button>`).join('')}</div>`;
+  if (!Rq.length) { el.innerHTML = h + '<p class="empty">Nessuna richiesta in questo periodo.</p>'; return; }
+  h += `<div class="tiles"><div class="tile"><small>Richieste</small><b>${Rq.length}</b><span>${Rq.filter(r => APERTE.includes(r.v.stato)).length} aperte</span></div><div class="tile"><small>Tasso di successo</small><b>${pct(acc.length, concluse)}</b><span>${acc.length} vinte · ${perse.length} perse${Rq.filter(isSosp).length ? ' · ' + Rq.filter(isSosp).length + ' sospese' : ''}</span></div><div class="tile"><small>Tempo di risposta</small>${fmtSt(sRisp)}</div><div class="tile"><small>Da proposta a decisione</small>${fmtSt(sDec)}</div></div>`;
+  if (COMP()) h += `<p class="hint">Preventivi vinti ${eur(sum(acc)) || '€ 0'} · persi ${eur(sum(perse)) || '€ 0'} · in attesa ${eur(sum(Rq.filter(r => r.v.stato === 'Preventivo inviato'))) || '€ 0'}</p>`;
+  const tab = (titolo, chiave, righe) => {
+    const g = {}; for (const r of Rq) { const k = chiave(r) || 'Non indicato'; (g[k] = g[k] || []).push(r); }
+    const ks = Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b));
+    return `<h2 class="sec">${titolo}</h2><div class="tw"><table class="t tsm"><thead><tr><th></th><th>Richieste</th><th>Vinte</th><th>Perse</th><th>Successo</th>${COMP() ? '<th>Valore vinto</th>' : ''}</tr></thead><tbody>${ks.map(k => { const l = g[k], a = l.filter(isAcc), p = l.filter(isPersa); return `<tr><td>${esc(k)}</td><td>${l.length}</td><td>${a.length}</td><td>${p.length}</td><td>${pct(a.length, a.length + p.length)}</td>${COMP() ? `<td>${eur(sum(a)) || '—'}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>`;
+  };
+  h += tab('Per tipologia di intervento', r => r.v.intervento, Rq);
+  h += tab('Per canale di provenienza', canaleDi, Rq);
+  { const g = {}; for (const r of perse.concat(Rq.filter(isSosp))) { const k = r.v.motivoPersa || 'Non indicato'; g[k] = (g[k] || 0) + 1; }
+    const ks = Object.keys(g).sort((a, b) => g[b] - g[a]);
+    if (ks.length) h += `<h2 class="sec">Motivi delle richieste perse o sospese</h2><div class="tw"><table class="t tsm"><thead><tr><th>Motivo</th><th>Richieste</th><th>%</th></tr></thead><tbody>${ks.map(k => `<tr><td>${esc(k)}</td><td>${g[k]}</td><td>${pct(g[k], perse.length + Rq.filter(isSosp).length)}</td></tr>`).join('')}</tbody></table></div>`; }
+  { const abituale = r => { if (['Passaparola', 'Cliente precedente'].includes(canaleDi(r))) return true; const cl = r.v.cliente; if (!cl) return false; const d = r.v.data || ''; return vivi('commessa').some(c => c.v.cliente === cl && c.v.daRichiesta !== r.id && (c.v.inizio || '9') < (d || '0')) || tutte.some(x => x.id !== r.id && x.v.cliente === cl && isAcc(x) && (x.v.data || '9') < d); };
+    const ab = acc.filter(abituale);
+    h += `<h2 class="sec">Passaparola e clienti abituali</h2><p class="hint">${acc.length ? `${ab.length} incarichi vinti su ${acc.length} (${pct(ab.length, acc.length)}) vengono da passaparola, clienti precedenti o clienti che avevano già lavorato con lo studio.` : 'Nessun incarico vinto nel periodo.'}</p>`; }
+  { const g = {}; for (const r of Rq.filter(r => r.v.segnalatore && get(r.v.segnalatore))) (g[r.v.segnalatore] = g[r.v.segnalatore] || []).push(r);
+    const ks = Object.keys(g).sort((a, b) => g[b].length - g[a].length);
+    h += `<h2 class="sec">Chi porta lavoro</h2>` + (ks.length ? `<div class="tw"><table class="t tsm"><thead><tr><th>Segnalatore</th><th>Richieste</th><th>Vinte</th>${COMP() ? '<th>Valore vinto</th>' : ''}</tr></thead><tbody>${ks.map(k => { const l = g[k], a = l.filter(isAcc); return `<tr><td><a href="#/s/${k}">${esc(nomeContatto(get(k)))}</a></td><td>${l.length}</td><td>${a.length}</td>${COMP() ? `<td>${eur(sum(a)) || '—'}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">Nessuna richiesta con «Segnalato da» compilato.</p>'); }
+  { const att = vivi('commessa').filter(c => c.v.stato === 'Attiva'), g = {}; for (const c of att) { const k = c.v.fase || 'Fase non indicata'; g[k] = (g[k] || 0) + 1; }
+    const inAttesa = tutte.filter(r => r.v.stato === 'Preventivo inviato');
+    const vecchio = inAttesa.filter(r => r.v.dataInvio).map(r => giorniTra(r.v.dataInvio, oggi())).sort((a, b) => b - a)[0];
+    h += `<h2 class="sec">Commesse attive per fase (oggi)</h2><div class="tw"><table class="t tsm"><thead><tr><th>Fase</th><th>Commesse</th></tr></thead><tbody>${[...LISTE.faseCommessa, 'Fase non indicata'].filter(f => g[f]).map(f => `<tr><td>${esc(f)}</td><td>${g[f]}</td></tr>`).join('')}</tbody></table></div>`;
+    h += `<p class="hint">In attesa di decisione del cliente: ${inAttesa.length} preventivi${vecchio != null ? `, il più vecchio inviato da ${vecchio} giorni` : ''}.</p>`; }
+  const senza = Rq.filter(r => !canaleDi(r)).length, senzaM = perse.concat(Rq.filter(isSosp)).filter(r => !r.v.motivoPersa).length;
+  if (senza || senzaM) h += `<p class="hint">Per numeri affidabili completa le richieste: ${senza ? senza + ' senza canale' : ''}${senza && senzaM ? ', ' : ''}${senzaM ? senzaM + ' perse o sospese senza motivo' : ''}.</p>`;
+  el.innerHTML = h;
+}
+
+/* Dashboard e viste tabellari: usano le schede già disponibili nell'archivio. */
+function tabellaStudio(etichetta, colonne, righe) {
+  return `<div class="studio-table" tabindex="0" role="region" aria-label="${esc(etichetta)}"><table>
+    <thead><tr>${colonne.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${righe.map(r => `<tr>${r.map(c => `<td>${c || '—'}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function linkStudio(r, titolo = titoloScheda(r)) {
+  return `<a href="#/s/${encodeURIComponent(r.id)}">${esc(titolo)}</a>`;
+}
+
+function gruppiPratiche() {
+  const pratiche = vivi('pratica').map(p => [p, calcPratica(p)]);
+  return {
+    scadenze: pratiche.filter(([, c]) => c.allerta).sort((a, b) => a[1].scad.localeCompare(b[1].scad)),
+    verifiche: pratiche.filter(([, c]) => !c.chiusa && !c.scad),
+    aperte: pratiche.filter(([, c]) => !c.chiusa),
+    concluse: pratiche.filter(([, c]) => c.chiusa)
+  };
+}
+
+function vPratiche(el, filtro) {
+  const gruppi = gruppiPratiche();
+  const viste = { aperte: 'Aperte', scadenze: 'Scadute o entro 30 giorni', verifiche: 'Termine da verificare', concluse: 'Concluse' };
+  const attiva = Object.hasOwn(viste, filtro) ? filtro : 'aperte';
+  const righe = gruppi[attiva].map(([p, c]) => {
+    const commessa = get(p.v.rif);
+    return [
+      linkStudio(p, p.v.tipologia || 'Pratica'),
+      commessa ? linkStudio(commessa) : '',
+      esc(p.v.ente), esc(p.v.protocollo),
+      c.scad ? dataIt(c.scad) : c.chiusa ? '' : pill('Da verificare', 'gold'),
+      pill(p.v.statoIstr || p.v.statoLegale || 'Da definire', c.allerta ? 'err' : '')
+    ];
+  });
+  el.innerHTML = head('Pratiche', 'Protocolli e termini delle pratiche dello studio') +
+    `<div class="chips">${Object.entries(viste).map(([k, label]) => `<a class="chip${k === attiva ? ' on' : ''}" href="#/pratiche/${k}"${k === attiva ? ' aria-current="page"' : ''}>${label} (${gruppi[k].length})</a>`).join('')}</div>` +
+    (righe.length ? tabellaStudio('Elenco pratiche', ['Pratica', 'Commessa', 'Ente', 'Protocollo', 'Scadenza', 'Stato'], righe) : '<p class="empty">Nessuna pratica in questa vista.</p>');
+}
+
+function tabellaCommesse(arr) {
+  const gruppi = new Map();
+  for (const c of arr) {
+    const fase = c.v.fase || 'Fase da assegnare';
+    if (!gruppi.has(fase)) gruppi.set(fase, []);
+    gruppi.get(fase).push(c);
+  }
+  return [...gruppi].map(([fase, elenco]) =>
+    `<h2 class="sec">${esc(fase)} · ${elenco.length}</h2>` +
+    tabellaStudio(fase, ['Commessa', 'Comune', 'Responsabile', 'Fine prevista', 'Stato'], elenco.map(c => [
+      linkStudio(c, [c.v.codice, c.v.titolo].filter(Boolean).join(' · ') || 'Commessa'),
+      esc(c.v.comune), esc(breveEmail(c.v.resp || '')), dataIt(c.v.fine), pill(c.v.stato || 'Da definire', clsStato(c.v.stato))
+    ]))).join('');
+}
+
+function vDashboard(el) {
+  const attive = vivi('commessa').filter(c => c.v.stato === 'Attiva');
+  const gruppi = gruppiPratiche();
+  const oggiAtt = vivi('attivita').filter(a => !a.v.fatto && a.v.data === oggi()).sort(ordAtt);
+  const richieste = vivi('richiesta');
+  const fasi = [...new Set(attive.map(c => c.v.fase || 'Fase da assegnare'))];
+  const kpi = (url, label, n) => `<a class="dashboard-kpi" href="#/${url}"><strong>${n}</strong><span>${label}</span></a>`;
+  const panel = (titolo, contenuto, url, label) => `<section class="dashboard-panel"><h2>${titolo}</h2>
+    ${contenuto}<a class="btn quiet small" href="#/${url}">${label}</a></section>`;
+  const pratiche = [...gruppi.scadenze.slice(0, 3), ...gruppi.verifiche.slice(0, 3)];
+  const sintesiPratiche = pratiche.length ? `<ul>${pratiche.map(([p, c]) =>
+    `<li>${linkStudio(p, [p.v.tipologia || 'Pratica', p.v.ente, p.v.protocollo].filter(Boolean).join(' · '))}
+    ${pill(c.scad ? dataIt(c.scad) : 'Termine da verificare', c.scad ? 'err' : 'gold')}</li>`).join('')}</ul>` :
+    '<p class="empty">Nessuna scadenza imminente o da verificare.</p>';
+  const sintesiFasi = fasi.length ? `<ul>${fasi.map(f => `<li><span>${esc(f)}</span><b>${attive.filter(c => (c.v.fase || 'Fase da assegnare') === f).length}</b></li>`).join('')}</ul>` :
+    '<p class="empty">Nessuna commessa attiva.</p>';
+  const sintesiOggi = oggiAtt.length ? `<ul>${oggiAtt.slice(0, 5).map(a => `<li>${linkStudio(a)}<span>${esc(a.v.ora)}</span></li>`).join('')}</ul>` :
+    '<p class="empty">Nessuna attività in programma oggi.</p>';
+  const sintesiRichieste = `<ul>${APERTE.map(s => `<li><span>${esc(s)}</span><b>${richieste.filter(r => r.v.stato === s).length}</b></li>`).join('')}</ul>`;
+  el.innerHTML = head('Dashboard', `Quadro operativo dello studio · ${dataIt(oggi())}`) +
+    (!Auth.valid() ? '<p class="notice">Accedi da Altro per sincronizzare il CRM con lo studio.</p>' : '') +
+    `<div class="dashboard-kpis">
+    ${kpi('commesse/attive', 'Commesse attive', attive.length)}
+    ${kpi('pratiche/scadenze', 'Pratiche scadute o entro 30 giorni', gruppi.scadenze.length)}
+    ${kpi('pratiche/verifiche', 'Pratiche con termine da verificare', gruppi.verifiche.length)}
+    </div><div class="dashboard-grid">
+    ${panel('Scadenze e verifiche', sintesiPratiche, 'pratiche', 'Tutte le pratiche')}
+    ${panel('Commesse per fase', sintesiFasi, 'commesse/attive', 'Commesse attive')}
+    ${panel('Attività di oggi', sintesiOggi, 'oggi', 'Apri Oggi')}
+    ${panel('Richieste e preventivi', sintesiRichieste, 'richieste', 'Apri Richieste')}
+    ${pannelloOreDashboard()}</div>`;
+}
+
+/* Consuntivo mensile e agenda condivisa dell'archivio CRM. */
+const meseOreStudio = () => oggi().slice(0, 7);
+const nomeMeseStudio = mese => new Date(mese + '-15T12:00:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+const praticaDiOre = ore => {
+  const pratica = get(ore.v.pratica);
+  return pratica?.t === 'pratica' && pratica.v.rif === ore.v.rif ? pratica : null;
+};
+function oreMeseStudio() {
+  return vivi('ore').filter(o => (o.v.data || '').startsWith(meseOreStudio() + '-'));
+}
+function orePerOperatore(ore) {
+  const totali = new Map();
+  for (const o of ore) {
+    const nome = String(o.v.operatore || '').trim() || 'Collaboratore non indicato';
+    totali.set(nome, (totali.get(nome) || 0) + oreDi(o));
+  }
+  return [...totali].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it'));
+}
+function tortaOreStudio(ore) {
+  const dati = orePerOperatore(ore);
+  if (!dati.length) return '<p class="empty">Nessuna ora registrata nel mese per questa selezione.</p>';
+  const totale = dati.reduce((somma, [, valore]) => somma + valore, 0);
+  const disegna = totale > 0 && dati.every(([, valore]) => valore >= 0);
+  let posizione = 0;
+  const settori = [];
+  const legenda = dati.map(([nome, valore], i) => {
+    const colore = ['#84754e', '#426b5f', '#93624c', '#546c91', '#887197'][i] || `hsl(${Math.round(i * 137.508) % 360} 38% 45%)`;
+    const quota = disegna ? valore / totale * 100 : 0;
+    if (quota > 0) {
+      settori.push(`${colore} ${posizione}% ${Math.min(100, posizione + quota)}%`);
+      posizione += quota;
+    }
+    return `<li><span><i class="ore-colore" aria-hidden="true" style="background:${colore}"></i>${esc(nome)}</span><b>${fmtOre(valore)}${disegna ? ` · ${fmt(quota, 1)}%` : ''}</b></li>`;
+  }).join('');
+  const fondo = `conic-gradient(${settori.join(',')})`;
+  return `<p><strong>Totale netto · ${fmtOre(totale)}</strong></p><div class="ore-grafico">
+    ${disegna ? `<div class="ore-torta" aria-hidden="true" style="background:${fondo}"></div>` : ''}
+    <div>${disegna ? '' : '<p class="hint">Ripartizione mostrata in elenco perché il saldo è nullo o include un valore negativo.</p>'}
+    <ul>${legenda}</ul></div></div>`;
+}
+function pannelloOreDashboard() {
+  const ore = oreMeseStudio();
+  const pratiche = vivi('pratica').sort((a, b) => titoloScheda(a).localeCompare(titoloScheda(b), 'it'));
+  const senza = ore.filter(o => !praticaDiOre(o));
+  const gruppi = pratiche.map(p => [p.id, [titoloScheda(get(p.v.rif) || p), titoloScheda(p)].join(' · ')]);
+  if (senza.length) gruppi.push(['', 'Ore senza pratica associata']);
+  const selezione = gruppi.some(([id]) => id === F.orePratica) ? F.orePratica :
+    (pratiche.find(p => ore.some(o => praticaDiOre(o)?.id === p.id))?.id ?? (senza.length ? '' : gruppi[0]?.[0]));
+  const righe = selezione ? ore.filter(o => praticaDiOre(o)?.id === selezione) : senza;
+  return `<section class="dashboard-panel dashboard-ore"><h2>Ore per pratica · ${nomeMeseStudio(meseOreStudio())}</h2>
+    ${gruppi.length ? `<label class="f" for="dashboard-ore-pratica">Pratica</label>
+    <select id="dashboard-ore-pratica">${gruppi.map(([id, label]) => `<option value="${esc(id)}"${id === selezione ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>` : ''}
+    ${tortaOreStudio(righe)}
+    ${senza.length ? `<p class="hint">${senza.length} registrazioni del mese senza pratica associata. Puoi attribuirle dalla scheda ore.</p>` : ''}</section>`;
+}
+function htmlOrePerizie() {
+  const perizie = vivi('pratica').filter(p => /\b(perizi[ae]|stim[ae])\b/i.test(p.v.tipologia || ''));
+  const ore = oreMeseStudio();
+  const righe = perizie.map(p => {
+    const commessa = get(p.v.rif);
+    const collegate = ore.filter(o => praticaDiOre(o)?.id === p.id);
+    return [
+      linkStudio(p), commessa ? linkStudio(commessa) : '', esc(p.v.protocollo),
+      orePerOperatore(collegate).map(([nome, h]) => `${esc(nome)} · ${fmtOre(h)}`).join('<br>'),
+      fmtOre(collegate.reduce((somma, o) => somma + oreDi(o), 0)),
+      commessa ? `<button class="btn quiet small" data-nuovo="ore" data-rif="${esc(commessa.id)}" data-pratica="${esc(p.id)}">Registra ore</button>` : ''
+    ];
+  });
+  return '<p class="hint">Per inserire una perizia, scegli «Perizia / stima» tra le tipologie di pratica e collegala alla commessa.</p><div class="btns"><button class="btn solid small" data-nuovo="pratica" data-tipologia="Perizia / stima">Nuova perizia</button></div>' +
+    (righe.length ? tabellaStudio('Consuntivo perizie', ['Perizia', 'Commessa', 'Protocollo', 'Per collaboratore', 'Totale mese', 'Ore'], righe) : '<p class="empty">Nessuna perizia registrata.</p>');
+}
+function eventiCalendarioStudio() {
+  const attivita = vivi('attivita').filter(a => a.v.data).map(a => ({
+    data: a.v.data, ora: a.v.ora || '', scheda: a,
+    tipo: a.v.fatto ? 'Completata' : (a.v.tipo || 'Attività'),
+    dettaglio: [a.v.resp, collegato(a)].filter(Boolean).join(' · ')
+  }));
+  const scadenze = vivi('pratica').flatMap(p => {
+    const c = calcPratica(p);
+    return c.chiusa || !c.scad ? [] : [{ data: c.scad, ora: '', scheda: p, tipo: 'Scadenza pratica', dettaglio: '' }];
+  });
+  return [...attivita, ...scadenze].sort((a, b) => a.data.localeCompare(b.data) || (a.ora || '99').localeCompare(b.ora || '99'));
+}
+function vCalendario(el, chiave) {
+  const data = /^\d{4}-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?$/.test(chiave || '') ? chiave : meseOreStudio();
+  const mese = data.slice(0, 7);
+  const [anno, numero] = mese.split('-').map(Number);
+  const dataMese = offset => {
+    const d = new Date(anno, numero - 1 + offset, 1, 12);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  };
+  const elenco = eventiCalendarioStudio().filter(e => e.data.startsWith(mese + '-'));
+  const giorno = data.length === 10 ? data : '';
+  const righe = elenco.filter(e => !giorno || e.data === giorno).map(e => [
+    dataIt(e.data), esc(e.ora), linkStudio(e.scheda), esc(e.tipo), esc(e.dettaglio)
+  ]);
+  const giorni = new Date(anno, numero, 0, 12).getDate();
+  const vuoti = (new Date(anno, numero - 1, 1, 12).getDay() + 6) % 7;
+  const celle = Array.from({ length: giorni }, (_, i) => {
+    const iso = mese + '-' + pad(i + 1);
+    const n = elenco.filter(e => e.data === iso).length;
+    return `<a href="#/calendario/${iso}" aria-label="${dataIt(iso)}, ${n} eventi"${iso === giorno ? ' aria-current="date"' : ''}>
+      <strong>${i + 1}</strong>${n ? `<small>${n}</small>` : ''}</a>`;
+  });
+  el.innerHTML = head('Calendario condiviso', 'Attività, appuntamenti e scadenze visibili nel CRM') +
+    `<div class="chips">
+    <a class="chip" href="#/calendario/${dataMese(-1)}">Mese precedente</a>
+    <a class="chip" href="#/calendario/${oggi()}">Oggi</a>
+    <a class="chip" href="#/calendario/${dataMese(1)}">Mese successivo</a>
+    <button class="btn solid small" data-nuovo="attivita" data-data="${giorno || (mese === meseOreStudio() ? oggi() : mese + '-01')}">Nuova attività</button></div>
+    <h2 class="sec">${nomeMeseStudio(mese)}</h2>
+    <div class="crm-cal">${['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(x => `<b>${x}</b>`).join('')}
+    ${'<span aria-hidden="true"></span>'.repeat(vuoti)}${celle.join('')}</div>
+    <h2 class="sec">${giorno ? dataIt(giorno) : 'Agenda del mese'}</h2>
+    ${giorno ? `<p><a href="#/calendario/${mese}">Mostra tutto il mese</a></p>` : ''}
+    ${righe.length ? tabellaStudio('Agenda condivisa', ['Giorno', 'Ora', 'Evento', 'Tipo', 'Dettagli'], righe) : '<p class="empty">Nessun evento nel periodo selezionato.</p>'}`;
+}
+document.addEventListener('change', e => {
+  if (e.target.id !== 'dashboard-ore-pratica') return;
+  F.orePratica = e.target.value;
+  render(true);
+  $('#dashboard-ore-pratica')?.focus({ preventScroll: true });
+});
+
+/* ================= Perizie (create in automatico dagli appuntamenti del calendario Google) ================= */
+TIPI.perizia = { nome: 'Perizia', plur: 'Perizie' };
+LISTE.statoPerizia = ['Sopralluogo', 'Sospesa', 'In elaborazione', 'Conclusa'];
+CAMPI.perizia = [
+  { k: 'codice', l: 'Codice perizia', type: 'text', req: true, ph: 'es. REVS0000000000.00000' },
+  { k: 'luogo', l: 'Luogo', type: 'text', ph: 'es. Venezia' },
+  { k: 'cliente', l: 'Cliente', type: 'text', wide: true, ph: 'come scritto nell\'appuntamento' },
+  { k: 'data', l: 'Giorno del sopralluogo', type: 'date' },
+  { k: 'stato', l: 'Stato', type: 'select', opts: LISTE.statoPerizia, def: 'Sopralluogo' },
+  { k: 'documenti', l: 'Documenti pronti', type: 'check', def: false }
+];
+// colori degli stati: Sopralluogo bianco, Sospesa rosso, In elaborazione giallo, Conclusa verde; «Documenti pronti» è un'indicazione a parte (azzurra)
+const COLORI_PERIZIA = {
+  Sopralluogo: ['#ffffff', '#3d3d3d', '#b9b9b9'],
+  'In elaborazione': ['#fbe58a', '#5c4a00', '#e0c13c'],
+  Sospesa: ['#e45b4f', '#ffffff', '#c23b30'],
+  Conclusa: ['#5fae6b', '#ffffff', '#3f8c4b']
+};
+const statoPer = r => ['Da fare', 'Documenti pronti', ''].includes(r.v.stato || '') ? 'Sopralluogo' : r.v.stato;
+const docPronti = r => !!r.v.documenti || r.v.stato === 'Documenti pronti';
+const badgeDoc = () => '<span class="pill" style="background:#dbe9f7;color:#1f4e79;border:1px solid #8fb3d9">Documenti pronti</span>';
+const statoCompleto = r => badgePerizia(statoPer(r)) + (docPronti(r) ? ' ' + badgeDoc() : '');
+const badgePerizia = s => { const [bg, fg, bd] = COLORI_PERIZIA[s] || COLORI_PERIZIA.Sopralluogo; return `<span class="pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(s)}</span>`; };
+const titoloPerizia = v => [v.codice, v.luogo, v.cliente].map(x => String(x || '').trim()).filter(Boolean).join(' ') || v.titolo || 'Perizia';
+
+// il nome della perizia (usato in ricerca e intestazioni) si ricompone da codice, luogo e cliente
+const _salvaSchedaBase = salvaScheda;
+salvaScheda = async function (t, id, v) {
+  if (t === 'perizia') {
+    const prima = id && get(id), tutto = { ...(prima ? prima.v : {}), ...v };
+    if (tutto.codice || tutto.luogo || tutto.cliente) v = { ...v, titolo: titoloPerizia(tutto) };
+  }
+  return _salvaSchedaBase(t, id, v);
+};
+
+function cardPerizia(r) {
+  const v = r.v;
+  return `<a class="card" href="#/s/${r.id}"><span class="c-main"><b>${esc(titoloPerizia(v))}</b><small>${v.data ? 'sopralluogo ' + dataBreve(v.data) + ' · ' + dataIt(v.data) : 'sopralluogo senza data'}</small></span><span class="c-side">${statoCompleto(r)}</span></a>`;
+}
+// ore della perizia in quattro sezioni (ore decimali: «1,5» oppure «1:30»)
+const SEZIONI_ORE_PERIZIA = [['orePreliminare', 'Preliminare'], ['oreDocumenti', 'Preparazione documenti'], ['oreDueDiligence', 'Due diligence'], ['oreValutazione', 'Valutazione']];
+const leggiOrePerizia = t => { t = String(t || '').trim(); if (!t) return ''; let m = /^(\d{1,3}):([0-5]\d)$/.exec(t); if (m) return +m[1] + +m[2] / 60; m = /^\d{1,3}(?:[.,]\d{1,2})?$/.exec(t); return m ? +t.replace(',', '.') : NaN; };
+const mostraOrePerizia = h => h === '' || h == null ? '' : String(Math.round(+h * 100) / 100).replace('.', ',');
+const totaleOrePerizia = v => SEZIONI_ORE_PERIZIA.reduce((s, [k]) => s + (+v[k] || 0), 0);
+function vSchedaPerizia(r) {
+  const v = r.v, st = statoPer(r), id = r.id;
+  const campo = (k, l, val, extra = '') => `<div class="fld${extra.includes('wide') ? ' wide' : ''}"><label class="f" for="p_${k}">${esc(l)}</label><input id="p_${k}" name="${k}" ${/type=/.test(extra) ? '' : 'type="text"'} ${extra.replace('wide', '')} value="${esc(val ?? '')}"></div>`;
+  let h = `<div class="list">${riga('Stato', badgePerizia(st))}${riga('Documenti', docPronti(r) ? badgeDoc() : 'non ancora pronti')}</div>`;
+  h += `<h2 class="sec">Cambia stato</h2><div class="chips">${LISTE.statoPerizia.map(s => { const [bg, fg, bd] = COLORI_PERIZIA[s]; const on = st === s; return `<button class="chip${on ? ' on' : ''}" data-pstato="${esc(s)}" data-id="${id}" style="background:${on ? bg : '#fff'};color:${on ? fg : 'inherit'};border:${on ? 2 : 1}px solid ${bd}">${esc(s)}</button>`; }).join('')}</div>`;
+  h += `<div class="btns"><button class="btn ${docPronti(r) ? 'quiet' : 'solid'}" data-pdoc="${docPronti(r) ? '' : '1'}" data-id="${id}">${docPronti(r) ? 'Togli «Documenti pronti»' : '✓ Segna documenti pronti'}</button></div>`;
+  h += `<form id="pform" data-id="${id}"><h2 class="sec">Dati della perizia</h2><div class="fgrid flat">
+    ${campo('codice', 'Codice perizia', v.codice)}${campo('luogo', 'Luogo', v.luogo)}${campo('cliente', 'Cliente', v.cliente, 'wide')}${campo('data', 'Giorno del sopralluogo', v.data, 'type="date"')}</div>
+    <h2 class="sec">Ore</h2><div class="fgrid flat">${SEZIONI_ORE_PERIZIA.map(([k, l]) => campo(k, l + ' (ore)', mostraOrePerizia(v[k]), 'type="text" inputmode="decimal" placeholder="es. 1,5 oppure 1:30"')).join('')}</div>
+    <p class="hint">Totale ore: <b id="p_tot">${fmtOre(totaleOrePerizia(v))}</b></p></form>`;
+  if ([v.codice, v.luogo, v.cliente].some(x => !x || x === 'DA FORNIRE')) h += `<div class="avvisi"><div class="avv warn">Manca un dato che l'appuntamento non riportava: completalo qui sopra e premi «Salva».</div></div>`;
+  return h;
+}
+document.addEventListener('submit', e => { if (e.target.id === 'pform') { e.preventDefault(); document.querySelector('[data-psalva]')?.click(); } });
+document.addEventListener('input', e => {
+  const f = e.target.closest('#pform'); if (!f) return;
+  const tot = SEZIONI_ORE_PERIZIA.reduce((s, [k]) => { const x = leggiOrePerizia(f.elements[k].value); return s + (Number.isFinite(x) ? +x || 0 : 0); }, 0);
+  const t = document.getElementById('p_tot'); if (t) t.textContent = fmtOre(tot);
+});
+// codice bancario: le cinque cifre dopo il punto finale del codice perizia
+const codiceBanca = r => { const m = /\.(\d{5})$/.exec(String(r.v.codice || '').trim()); return m ? m[1] : ''; };
+const nomeBanca = c => c ? 'Codice ' + c : 'Senza codice bancario';
+const meseDi = r => (r.v.data || '').slice(0, 7);
+const tabPerizie = att => `<div class="chips">${[['', 'Elenco'], ['ore', 'Riepilogo ore'], ['banche', 'Per codice bancario']].map(([k, t]) => `<a class="chip${att === k ? ' on' : ''}" href="#/perizie${k ? '/' + k : ''}">${t}</a>`).join('')}</div>`;
+const barra = (n, max, col) => `<span style="display:inline-block;height:10px;width:${max ? Math.max(2, Math.round(n / max * 140)) : 0}px;background:${col};vertical-align:middle;margin-right:6px"></span>`;
+function filtroPeriodoPerizie(tutte) {
+  const mesi = [...new Set(tutte.map(meseDi).filter(Boolean))].sort().reverse(), anni = [...new Set(mesi.map(m => m.slice(0, 4)))];
+  if (F.periodoP && ![...mesi, ...anni].includes(F.periodoP)) F.periodoP = '';
+  const sel = `<label class="f" for="periodoP">Periodo del sopralluogo</label><select id="periodoP"><option value="">Tutto</option>${anni.map(a => `<option value="${a}"${F.periodoP === a ? ' selected' : ''}>Anno ${a}</option>`).join('')}${mesi.map(m => `<option value="${m}"${F.periodoP === m ? ' selected' : ''}>${esc(nomeMeseStudio(m))}</option>`).join('')}</select>`;
+  return { l: tutte.filter(r => !F.periodoP || (r.v.data || '').startsWith(F.periodoP)), sel };
+}
+function vPerizieOre(el, tutte) {
+  const { l, sel } = filtroPeriodoPerizie(tutte);
+  const COL = ['#84754e', '#426b5f', '#546c91', '#93624c'];
+  const tot = SEZIONI_ORE_PERIZIA.map(([k]) => l.reduce((s, r) => s + (+r.v[k] || 0), 0)), totale = tot.reduce((a, b) => a + b, 0);
+  const conOre = l.filter(r => totaleOrePerizia(r.v) > 0);
+  let h = `<div style="max-width:320px;margin:6px 0 10px">${sel}</div>`;
+  h += `<div class="dashboard-kpis">${SEZIONI_ORE_PERIZIA.map(([, lab], i) => `<div class="dashboard-kpi"><strong>${fmtOre(tot[i])}</strong><span>${esc(lab)}</span></div>`).join('')}<div class="dashboard-kpi"><strong>${fmtOre(totale)}</strong><span>Totale ore</span></div><div class="dashboard-kpi"><strong>${conOre.length ? fmtOre(totale / conOre.length) : '—'}</strong><span>Media per perizia con ore (${conOre.length} su ${l.length})</span></div></div>`;
+  const max = Math.max(...tot, 0);
+  h += `<section class="dashboard-panel"><h2>Ripartizione per sezione</h2><ul>${SEZIONI_ORE_PERIZIA.map(([, lab], i) => `<li><span>${barra(tot[i], max, COL[i])}${esc(lab)}</span><b>${fmtOre(tot[i])}${totale ? ' · ' + fmt(tot[i] / totale * 100, 1) + '%' : ''}</b></li>`).join('')}</ul></section>`;
+  const righe = conOre.sort((a, b) => totaleOrePerizia(b.v) - totaleOrePerizia(a.v)).map(r => [`<a href="#/s/${encodeURIComponent(r.id)}">${esc(r.v.codice || 'DA FORNIRE')}</a>`, esc(r.v.luogo || ''), esc(r.v.cliente || ''), ...SEZIONI_ORE_PERIZIA.map(([k]) => +r.v[k] ? fmtOre(+r.v[k]) : '—'), `<b>${fmtOre(totaleOrePerizia(r.v))}</b>`]);
+  if (righe.length) righe.push(['<b>Totale</b>', '', '', ...tot.map(x => `<b>${fmtOre(x)}</b>`), `<b>${fmtOre(totale)}</b>`]);
+  h += `<h2 class="sec">Ore per perizia</h2>` + (righe.length ? tabellaStudio('Ore per perizia', ['Codice', 'Luogo', 'Cliente', ...SEZIONI_ORE_PERIZIA.map(([, x]) => x), 'Totale'], righe) : '<p class="empty">Nessuna ora inserita nelle perizie di questo periodo. Le ore si inseriscono dentro ogni perizia.</p>');
+  el.innerHTML += h;
+}
+function vPerizieBanche(el, tutte) {
+  const { l, sel } = filtroPeriodoPerizie(tutte);
+  const g = new Map(); for (const r of l) { const c = codiceBanca(r); (g.get(c) || g.set(c, []).get(c)).push(r); }
+  const ks = [...g.keys()].sort((a, b) => g.get(b).length - g.get(a).length || (a || 'z').localeCompare(b || 'z'));
+  const max = Math.max(0, ...ks.map(k => g.get(k).length));
+  let h = `<div style="max-width:320px;margin:6px 0 10px">${sel}</div>`;
+  h += `<div class="dashboard-kpis"><div class="dashboard-kpi"><strong>${l.length}</strong><span>Perizie nel periodo</span></div><div class="dashboard-kpi"><strong>${ks.filter(Boolean).length}</strong><span>Codici bancari diversi</span></div><div class="dashboard-kpi"><strong>${(g.get('') || []).length}</strong><span>Perizie senza codice bancario</span></div></div>`;
+  const righe = ks.map(k => { const x = g.get(k), ore = x.reduce((s, r) => s + totaleOrePerizia(r.v), 0), conOre = x.filter(r => totaleOrePerizia(r.v) > 0).length;
+    return [`<a href="#/perizie" data-pbanca="${esc(k || '-')}">${esc(nomeBanca(k))}</a>`, `${barra(x.length, max, '#84754e')}${x.length}`, ...LISTE.statoPerizia.map(s => x.filter(r => statoPer(r) === s).length || '—'), x.filter(docPronti).length || '—', ore ? fmtOre(ore) : '—', conOre ? fmtOre(ore / conOre) : '—']; });
+  h += `<h2 class="sec">Perizie per codice bancario</h2>` + (righe.length ? tabellaStudio('Perizie per codice bancario', ['Codice bancario', 'Perizie', ...LISTE.statoPerizia, 'Documenti pronti', 'Ore totali', 'Media ore'], righe) : '<p class="empty">Nessuna perizia nel periodo.</p>');
+  h += `<p class="hint">Il codice bancario sono le cinque cifre dopo il punto nel codice della perizia (es. REVS0000000000.<b>00000</b>). I codici senza punto finale, come 000000000, finiscono in «Senza codice bancario». Tocca un codice per vedere l'elenco delle sue perizie.</p>`;
+  el.innerHTML += h;
+}
+function vPerizie(el, sub) {
+  const tutte = vivi('perizia');
+  el.innerHTML = head('Perizie', `${tutte.length} perizie · nuove perizie con il pulsante +`) + tabPerizie(sub === 'ore' || sub === 'banche' ? sub : '');
+  if (sub === 'ore') return vPerizieOre(el, tutte);
+  if (sub === 'banche') return vPerizieBanche(el, tutte);
+  if (F.statoP === undefined || F.statoP === 'Da fare' || F.statoP === 'Documenti pronti') F.statoP = 'aperte';
+  const filtro = r => (F.bancaP == null || F.bancaP === '' || (F.bancaP === '-' ? !codiceBanca(r) : codiceBanca(r) === F.bancaP)) && (F.statoP === 'tutte' ? true : F.statoP === 'aperte' ? statoPer(r) !== 'Conclusa' : F.statoP === 'documenti' ? docPronti(r) : statoPer(r) === F.statoP);
+  const l = tutte.filter(filtro).sort((a, b) => (b.v.data || '').localeCompare(a.v.data || '') || (a.v.codice || '').localeCompare(b.v.codice || ''));
+  const conta = s => tutte.filter(r => statoPer(r) === s).length;
+  let h = `<div class="chips">${[['aperte', 'Non concluse'], ...LISTE.statoPerizia.map(s => [s, `${s} (${conta(s)})`]), ['documenti', `Documenti pronti (${tutte.filter(docPronti).length})`], ['tutte', 'Tutte']].map(([k, t]) => `<button class="chip${F.statoP === k ? ' on' : ''}" data-f="statoP" data-val="${esc(k)}">${esc(t)}</button>`).join('')}</div>`;
+  if (F.bancaP) h += `<p class="hint">Solo ${esc(nomeBanca(F.bancaP === '-' ? '' : F.bancaP))} · <a href="#/perizie" data-pbanca="">mostra tutti i codici</a></p>`;
+  const cella = x => esc(x || 'DA FORNIRE');
+  h += l.length ? tabellaStudio('Perizie', ['Codice', 'Luogo', 'Cliente', 'Sopralluogo', 'Stato'], l.map(r => [
+    `<a href="#/s/${encodeURIComponent(r.id)}">${cella(r.v.codice)}</a>`, cella(r.v.luogo), cella(r.v.cliente),
+    r.v.data ? dataIt(r.v.data) : 'DA FORNIRE', statoCompleto(r)
+  ])) : '<p class="empty">Nessuna perizia con questi filtri.</p>';
+  el.innerHTML += h + fab('perizia');
+}
+document.addEventListener('change', e => { if (e.target.id === 'periodoP') { F.periodoP = e.target.value; render(true); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-pbanca]'); if (!b) return; F.bancaP = b.dataset.pbanca; if (F.bancaP) F.statoP = 'tutte'; if (location.hash === '#/perizie') { e.preventDefault(); render(true); } });
+document.addEventListener('click', async e => {
+  const sv = e.target.closest('[data-psalva]');
+  if (sv) {
+    e.preventDefault();
+    const f = document.getElementById('pform'); if (!f) return;
+    const val = k => String(f.elements[k].value || '').trim(), nv = { codice: val('codice'), luogo: val('luogo'), cliente: val('cliente'), data: val('data') };
+    if (!nv.codice) { toast('Il codice della perizia è obbligatorio'); f.elements.codice.focus(); return; }
+    for (const [k, l] of SEZIONI_ORE_PERIZIA) { const x = leggiOrePerizia(f.elements[k].value); if (Number.isNaN(x)) { toast(`Ore «${l}» non valide: scrivi ad esempio 1,5 oppure 1:30`); f.elements[k].focus(); return; } nv[k] = x === '' ? '' : Math.round(x * 100) / 100; }
+    await salvaScheda('perizia', sv.dataset.psalva, nv);
+    toast('Perizia salvata'); render(true); return;
+  }
+  const d = e.target.closest('[data-pdoc]');
+  if (d) { e.preventDefault(); const r = get(d.dataset.id), v = { documenti: !!d.dataset.pdoc }; if (r && r.v.stato === 'Documenti pronti') v.stato = 'Sopralluogo'; await salvaScheda('perizia', d.dataset.id, v); toast(v.documenti ? 'Documenti pronti' : 'Documenti non ancora pronti'); render(true); return; }
+  const b = e.target.closest('[data-pstato]'); if (!b) return;
+  e.preventDefault();
+  await salvaScheda('perizia', b.dataset.id, { stato: b.dataset.pstato });
+  toast('Stato: ' + b.dataset.pstato); render(true);
+});
+
+/* ---------- avvio ---------- */
+(async () => {
+  Auth.load();
+  const ritorno = Auth.readRedirect();
+  try { await caricaLocale(); } catch (e) { toast('Archivio del dispositivo non disponibile: ' + e.message, 6000); }
+  if (ritorno?.error) toast(ritorno.error, 5000);
+  try { navigator.storage?.persist?.(); } catch { }
+  render();
+  if (ritorno?.ok) toast('Accesso effettuato');
+  Sync.run();
+  setInterval(() => { if (document.visibilityState === 'visible') Sync.run(); }, CONFIG.SYNC_MS);
+  window.addEventListener('online', () => Sync.run());
+  window.addEventListener('offline', () => Sync.set('offline'));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Sync.run(); });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+})();
 
 </script>
 </body>
