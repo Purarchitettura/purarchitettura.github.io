@@ -1,6 +1,6 @@
 {
   "formato": 1,
-  "aggiornato": "2026-12-03",
+  "aggiornato": "2026-12-10",
   "sale": "purastrumenti/v1/",
   "gruppi": [
     {
@@ -30,6 +30,11 @@
       "gruppi": [
         "amministrazione"
       ]
+    },
+    {
+      "id": "650af63df474ba711bd55c2e4b32c8b3f47585d92d18c083bb6cdfe6b22c9c79",
+      "etichetta": "Studio (account Gmail purarchitettura)",
+      "gruppi": []
     }
   ],
   "sezioni": [
