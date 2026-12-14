@@ -210,7 +210,7 @@ footer span{display:block}
 
   <section class="card">
     <h2>Altri modi di invio</h2>
-    <p class="intro">Aprono Email o WhatsApp con il testo già scritto. Il PDF va allegato a mano: prima premi «Scarica PDF».</p>
+    <p class="intro">«Email» prepara la mail con il PDF già allegato: sul telefono scegli l'app di posta (Gmail, Mail…) e incolla l'indirizzo del cliente, che viene copiato in automatico. «WhatsApp» apre la chat con il testo già scritto; il PDF va allegato a mano.</p>
     <div class="btnrow">
       <button type="button" class="btn" id="btnMail">Email</button>
       <button type="button" class="btn" id="btnWa">WhatsApp</button>
@@ -1091,11 +1091,24 @@ async function condividi(){
   }
 }
 function scarica(){ if(!valida()) return; try{ creaPDF().save(nomeFile()); toast("PDF scaricato: "+nomeFile()); }catch(e){ toast("Errore nella creazione del PDF: "+e.message,5000); } }
-function apriMail(){
-  if(!$("nPerizia").value.trim() || !selezionati().length){ toast("Inserire N. perizia e almeno un documento."); return; }
+async function apriMail(){
+  if(!valida()) return;
   const to=$("cliEmail").value.trim();
-  if(!to) toast("Email del cliente non indicata: scegliere il destinatario nella mail.");
-  location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(oggetto())}&body=${encodeURIComponent(messaggio())}`;
+  let doc; try{ doc=creaPDF(); }catch(e){ toast("Errore nella creazione del PDF: "+e.message,5000); return; }
+  const blob=doc.output("blob"), name=nomeFile();
+  let file=null; try{ file=new File([blob],name,{type:"application/pdf"}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    // il destinatario non si può precompilare con l'allegato: lo copio negli appunti
+    if(to && navigator.clipboard) navigator.clipboard.writeText(to).catch(()=>{});
+    toast(to ? "Indirizzo «"+to+"» copiato: incollalo nel campo «A:» della mail." : "Email del cliente non indicata: scegli il destinatario nella mail.",6000);
+    try{ await navigator.share({files:[file], title:oggetto(), text:messaggio()}); }
+    catch(e){ if(e.name!=="AbortError"){ doc.save(name); location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(oggetto())}&body=${encodeURIComponent(messaggio())}`; toast("Allegato automatico non riuscito: PDF scaricato, allegalo alla mail.",6000); } }
+  } else {
+    // computer: niente condivisione di file dal browser, scarico il PDF e apro la mail
+    doc.save(name);
+    location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(oggetto())}&body=${encodeURIComponent(messaggio())}`;
+    toast("Su questo dispositivo il browser non può allegare file: PDF scaricato («"+name+"»), trascinalo nella mail.",7000);
+  }
 }
 function apriWa(){
   if(!$("nPerizia").value.trim() || !selezionati().length){ toast("Inserire N. perizia e almeno un documento."); return; }
