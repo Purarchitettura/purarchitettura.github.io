@@ -1,6 +1,6 @@
 {
   "formato": 1,
-  "aggiornato": "2026-12-10",
+  "aggiornato": "2026-12-14",
   "sale": "purastrumenti/v1/",
   "gruppi": [
     {
@@ -34,6 +34,12 @@
     {
       "id": "650af63df474ba711bd55c2e4b32c8b3f47585d92d18c083bb6cdfe6b22c9c79",
       "etichetta": "Studio (account Gmail purarchitettura)",
+      "gruppi": []
+    }
+,
+    {
+      "id": "c22fe208975cd2f2fe6f006e9f6508a1714899872903a8a1087eb47fe668964f",
+      "etichetta": "Fabio Sottana",
       "gruppi": []
     }
   ],
