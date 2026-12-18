@@ -777,7 +777,7 @@ const Drive = {
   },
   async create(kind, parentId, data, blob) {
     if (kind === 'cantiere') Access.requireCantiereCreator();
-    if (kind === 'foto' && blob && blob.size > DrivePhoto.MAX_BYTES) throw new Error('Copia Drive oltre il limite di 1,5 MB: caricamento bloccato');
+    if (kind === 'foto' && blob && blob.size > DrivePhoto.MAX_BYTES) throw new Error('Copia Drive oltre il limite di 300 KB: caricamento bloccato');
     const meta = { name: this.nameFor(kind, data), parents: [parentId], ...(kind === 'foto' ? PhotoDescription.encode(data) : { description: JSON.stringify(data), appProperties: { fc: kind } }) };
     const fields = '&fields=' + encodeURIComponent(this.FIELDS);
     let r;
@@ -813,25 +813,25 @@ const Drive = {
 
 /* La copia Drive è distinta dall'originale conservato nell'archivio locale. */
 const DrivePhoto = {
-  MAX_BYTES: 1500000,
+  MAX_BYTES: 300000, // copia su Drive: massimo 300 KB (l'originale resta sul telefono)
   async prepare(original) {
     if (original.size <= this.MAX_BYTES) return original;
     const image = await decodeImage(original);
     try {
-      const size = imgSize(image), scale = Math.min(1, 4096 / Math.max(size.w, size.h));
+      const size = imgSize(image), scale = Math.min(1, 2560 / Math.max(size.w, size.h));
       let w = Math.max(1, Math.round(size.w * scale)), height = Math.max(1, Math.round(size.h * scale));
       const canvas = document.createElement('canvas');
       for (let pass = 0; pass < 16; pass++) {
         canvas.width = w; canvas.height = height;
         const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, height); ctx.drawImage(image, 0, 0, w, height);
-        for (const quality of [0.94, 0.88, 0.82, 0.76]) {
+        for (const quality of [0.86, 0.8, 0.74, 0.68]) {
           const candidate = await canvasToBlob(canvas, 'image/jpeg', quality);
           if (candidate.size <= this.MAX_BYTES) return candidate;
         }
         if (w === 1 && height === 1) break;
-        w = Math.max(1, Math.floor(w * 0.8)); height = Math.max(1, Math.floor(height * 0.8));
+        w = Math.max(1, Math.floor(w * 0.85)); height = Math.max(1, Math.floor(height * 0.85));
       }
-      throw new Error('Impossibile creare la copia Drive entro 1,5 MB. L’originale resta sul dispositivo.');
+      throw new Error('Impossibile creare la copia Drive entro 300 KB. L’originale resta sul dispositivo.');
     } finally { image.close?.(); }
   },
 };
@@ -1040,7 +1040,7 @@ const Store = {
       }
       if (!ent) {
         if (op.kind === 'foto' && blob && MODE === 'drive') blob = await DrivePhoto.prepare(original);
-        if (op.kind === 'foto' && blob && MODE === 'drive' && blob.size > DrivePhoto.MAX_BYTES) throw new Error('Copia Drive oltre 1,5 MB: caricamento bloccato');
+        if (op.kind === 'foto' && blob && MODE === 'drive' && blob.size > DrivePhoto.MAX_BYTES) throw new Error('Copia Drive oltre 300 KB: caricamento bloccato');
         ent = await B.create(op.kind, parent, this.resolveRefs(op.data), blob);
       }
       if (op.kind === 'cantiere') Access.siteIds?.add(ent.id);
@@ -2448,7 +2448,7 @@ function ScattoView(cant, grp) {
     AppBar({ title: 'Scatta foto', sub: grp.data.titolo }),
     h('main', { class: 'main gut' }, chips, planBox, hint, h('div', { class: 'btn-row' }, dirBtn, clrBtn, newBtn),
       field('Nota per le prossime foto (facoltativa)', nota, 'Resta valida finché non la cambi; ogni foto si può correggere dopo.'),
-      h('p', { class: 'hint' }, 'Foto ad alta qualità su questo telefono; copia Drive entro 1,5 MB.'),
+      h('p', { class: 'hint' }, 'Foto ad alta qualità su questo telefono; copia Drive entro 300 KB.'),
       h('div', { class: 'btn-row' }, liveBtn), stripLbl, strip),
     actionBar(galBtn, camBtn));
   function paint() {
@@ -2822,7 +2822,7 @@ function SettingsView() {
       h('div', { class: 'section-label' }, 'Foto e rapporti'),
       h('div', { class: 'card form', style: 'padding:14px' }, field('Firma / autore delle foto', firma, 'Identifica l’autore nei dettagli delle foto e precompila «Redatto da» nel rapporto'),
         h('div', null, h('strong', null, 'Foto su questo dispositivo: alta qualità'), h('p', { class: 'modal-text' }, 'Risoluzione originale ricevuta, JPEG 100%. Visualizzazione e salvataggio sul telefono usano l’originale quando presente.')),
-        h('div', null, h('strong', null, 'Copia Google Drive: massimo 1,5 MB'), h('p', { class: 'modal-text' }, 'Compressione automatica della sola copia da caricare. Su altri dispositivi si scarica questa copia; gli originali restano sul telefono che ha scattato.'))),
+        h('div', null, h('strong', null, 'Copia Google Drive: massimo 300 KB'), h('p', { class: 'modal-text' }, 'Compressione automatica della sola copia da caricare. Su altri dispositivi si scarica questa copia; gli originali restano sul telefono che ha scattato.'))),
       MODE === 'drive' && Access.isCreator() ? h('div', { class: 'card', style: 'padding:14px;display:grid;gap:10px' },
         h('p', { class: 'modal-text' }, 'Le note delle foto sono visibili nella Descrizione del file su Google Drive. Puoi aggiornare anche le foto precedenti: immagini e nomi non cambiano.'),
         h('button', { class: 'btn', type: 'button', onclick: migratePhotoDescriptions }, 'Aggiorna descrizioni foto su Drive')) : null,
