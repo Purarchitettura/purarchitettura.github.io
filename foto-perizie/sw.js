@@ -1,6 +1,6 @@
 // Foto Perizie — service worker: l'app si apre anche senza rete.
 // Stesso sito di Foto Cantiere e degli altri strumenti: cancella solo le proprie copie (prefisso fp-).
-const VERSION = 'fp-v1'; // cache del codice: aggiornarla non tocca i dati (IndexedDB e Drive)
+const VERSION = 'fp-v2'; // cache del codice: aggiornarla non tocca i dati (IndexedDB e Drive)
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
